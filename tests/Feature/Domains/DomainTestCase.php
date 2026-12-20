@@ -11,7 +11,9 @@ use App\Models\Setting;
 use App\Models\Tld;
 use App\Models\User;
 use App\Services\Domains\ManualRegistrar;
+use App\Services\Domains\Rdap;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\Fakes\FakeRegistrar;
@@ -37,8 +39,9 @@ abstract class DomainTestCase extends TestCase
         parent::setUp();
         config(['billing.require_staff_2fa' => false, 'billing.registrars' => [ManualRegistrar::class, FakeRegistrar::class]]);
         $this->app->instance(FakeRegistrar::class, $this->registrar = new FakeRegistrar);
-        // Never ask the real DNS.
-        $this->app->bind(ManualRegistrar::class, fn () => new class extends ManualRegistrar
+        // Never ask the real DNS or the registries.
+        Cache::put('rdap.servers', []);
+        $this->app->bind(ManualRegistrar::class, fn () => new class(app(Rdap::class)) extends ManualRegistrar
         {
             protected function hasNameservers(string $name): bool
             {

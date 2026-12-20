@@ -17,6 +17,8 @@ use SensitiveParameter;
 /** ResellerClub and the other brands of LogicBoxes. https://manage.resellerclub.com/kb/answer/744 */
 class ResellerClubRegistrar implements AutomaticRegistrar
 {
+    use HidesPrivateData;
+
     /** These want their own kind of contact, or facts such as a passport or company number. Also for com.au, co.uk and so on. */
     private const NOT_SOLD = [
         'ca', 'cn', 'co', 'de', 'es', 'eu', 'fr', 'it', 'mx', 'nl', 'nz', 'ru', 'su', 'uk', 'us', 'au', 'asia', 'br',
@@ -293,21 +295,7 @@ class ResellerClubRegistrar implements AutomaticRegistrar
     /** @param array<string, string|int|list<string>> $params */
     private function withoutPrivate(string $error, #[SensitiveParameter] array $params): string
     {
-        $values = array_filter(array_map(strval(...), array_filter(Arr::only($params, self::PRIVATE), is_scalar(...))), fn (string $value) => $value !== '' && $value !== 'N/A');
-        // The longest first: a name can be a part of an address.
-        usort($values, fn (string $a, string $b) => strlen($b) <=> strlen($a));
-
-        $error = (string) preg_replace(['~https?://\S+~i', '~[^\s@<>"\']+@[^\s@<>"\']+~'], '***', mb_scrub($error));
-        foreach ($values as $value) {
-            foreach (array_unique([$value, e($value), urlencode($value), rawurlencode($value)]) as $form) {
-                // A short one, such as a city "Y", only as a whole word.
-                $error = strlen($form) > 3
-                    ? str_ireplace($form, '***', $error)
-                    : (string) preg_replace('/(?<![\pL\pN])'.preg_quote($form, '/').'(?![\pL\pN])/iu', '***', $error);
-            }
-        }
-
-        return Str::limit($error, 300);
+        return $this->hide($error, Arr::only($params, self::PRIVATE));
     }
 
     private function unusable(string $action, int $status = 200): RegistrarException

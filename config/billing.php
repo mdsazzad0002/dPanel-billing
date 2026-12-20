@@ -1,6 +1,9 @@
 <?php
 
+use App\Services\Domains\DynadotRegistrar;
 use App\Services\Domains\ManualRegistrar;
+use App\Services\Domains\NamecheapRegistrar;
+use App\Services\Domains\NameComRegistrar;
 use App\Services\Domains\ResellerClubRegistrar;
 use App\Services\Payments\ManualGateway;
 use App\Services\Payments\PayPalGateway;
@@ -51,6 +54,9 @@ return [
     'registrars' => [
         ManualRegistrar::class,
         ResellerClubRegistrar::class,
+        NamecheapRegistrar::class,
+        DynadotRegistrar::class,
+        NameComRegistrar::class,
     ],
 
 ];

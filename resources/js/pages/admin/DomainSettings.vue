@@ -27,6 +27,7 @@ defineProps<{
             name: string;
             label: string;
             type: 'text' | 'secret';
+            help?: string;
             value: string;
             is_set: boolean;
         }[];
@@ -135,7 +136,19 @@ defineOptions({
                                         ? 'new-password'
                                         : 'off'
                                 "
+                                :aria-describedby="
+                                    field.help
+                                        ? `${item.key}-${field.name}-help`
+                                        : undefined
+                                "
                             />
+                            <p
+                                v-if="field.help"
+                                :id="`${item.key}-${field.name}-help`"
+                                class="text-sm text-muted-foreground"
+                            >
+                                {{ field.help }}
+                            </p>
                             <InputError
                                 :message="errors[`config.${field.name}`]"
                             />

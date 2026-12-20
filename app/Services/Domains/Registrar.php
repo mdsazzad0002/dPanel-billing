@@ -19,8 +19,9 @@ interface Registrar
 
     /**
      * What an administrator has to fill in. A `secret` never goes back to the browser.
+     * `help` says where to find it.
      *
-     * @return list<array{name: string, label: string, type: 'text'|'secret'}>
+     * @return list<array{name: string, label: string, type: 'text'|'secret', help?: string}>
      */
     public function fields(): array;
 

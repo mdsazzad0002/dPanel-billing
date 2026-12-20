@@ -4,7 +4,7 @@ Sell hosting, virtual servers and domains. It takes the order and the payment, m
 
 ## What it does
 
-- A store with your own name, logo, colour and domain, in any currency
+- A store with your own name, logo, colour and domain, in any currency; emails and invoices look the same
 - Invoices with tax by country, coupons, customer credit and refunds
 - Payments through SSLCommerz (also bKash and Nagad), PayPal, or by hand
 - dPanel hosting and Proxmox virtual servers, on as many servers as you have; the limits of a plan are set here
@@ -143,3 +143,7 @@ composer test && npm run check && npm run types:check
 ```
 
 The tests need the SQLite extension of PHP.
+
+## License
+
+Free to use, also for a business and under your own brand. Selling or passing on the software itself needs permission. See [LICENSE](LICENSE).

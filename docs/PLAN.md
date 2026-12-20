@@ -37,7 +37,7 @@ Transfer (7 ডিসেম্বর 2026), শুধু admin-এর জন্�
 
 এগুলোও শুধু নকল dPanel দিয়ে test করা।
 
-Phase 7 (8 ডিসেম্বর 2026), LICENSE ও product-এর নাম বাদে code হয়েছে:
+Phase 7 (8 ডিসেম্বর 2026; LICENSE ও email-এর branding 20 ডিসেম্বর)-এর code হয়েছে:
 
 - **Support:** ticket, এবং `staff` role, যে শুধু ticket দেখে ও উত্তর দেয়।
 - **Login:** admin এক click-এ customer-এর account বা তার dPanel-এ ঢুকতে পারে, সব
@@ -51,8 +51,17 @@ Phase 7 (8 ডিসেম্বর 2026), LICENSE ও product-এর নাম 
   dPanel শুধু দেখায়, বদলাতে দেয় না। আগের dPanel package দিয়েও বিক্রি চলে।
 - **বাংলা invoice:** PDF-এর library যুক্তাক্ষর বসাতে পারে না, তাই invoice-এ Print আছে।
 - **Installer:** `php artisan billing:install`, নিয়ম [README](../README.md)-তে।
+- **Email-এর চেহারা:** নাম, logo ও রং settings থেকে আসে (`resources/views/vendor/mail`)।
+- **LICENSE:** নিজের brand-এ ব্যবহার করা যায়; software-টা বিক্রি বা বিলি করতে অনুমতি লাগে।
 
 Refund ও plan-এর সীমা পাঠানোও শুধু নকল উত্তর দিয়ে test করা।
+
+**এখন যা বাকি**, সবই আসল account বা live server-এর কাজ, code-এর নয়:
+
+1. SSLCommerz ও PayPal-এর sandbox account দিয়ে payment ও refund চালানো।
+2. ResellerClub-এর test account দিয়ে domain register ও renew চালানো।
+3. আসল dPanel ও Proxmox server দিয়ে তৈরি, suspend, upgrade ও transfer চালানো।
+4. Live server-এ `billing:install`, cron, SMTP ও credential বসানো, folder-এর permission কমানো।
 
 ## 1. কী কী থাকবে
 
@@ -233,5 +242,5 @@ Phase 0-4 শেষ হলেই hosting বিক্রি শুরু কর�
 | Currency         | ঠিক হয়েছে: যেকোনো currency। দাম শুধু main currency-তে, বাকিগুলো admin-এর দেওয়া rate থেকে (`app/Support/Currencies.php`)। একটাই থাকলে store-এ বাছাই দেখায় না                                                  | Phase 2 |
 | Payment gateway  | ঠিক হয়েছে: SSLCommerz (bKash ও Nagad এর ভেতর দিয়ে), PayPal ও manual। কোনটা কোন currency নেবে তা admin ঠিক করে। নতুন gateway মানে `app/Services/Payments`-এ এক class ও `config/billing.php`-এ এক line | হয়েছে   |
 | Domain registrar | যেখানে আপনার reseller account ও API access আছে                                                                                                                                                     | Phase 5 |
-| License-এর লেখা   | dPanel-এর মতো source-available, তবে custom branding-এর অনুমতিসহ। dPanel-এর license rebrand নিষেধ করে, তাই হুবহু copy করা যাবে না                                                                        | Phase 7 |
-| Product-এর নাম    | এমন নাম যাতে "WHMCS" নেই                                                                                                                                                                           | Phase 7 |
+| License-এর লেখা   | ঠিক হয়েছে: source-available, custom branding-এর অনুমতিসহ ([LICENSE](../LICENSE))                                                                                                                  | হয়েছে   |
+| Product-এর নাম    | এখন "dPanel Billing" (README ও LICENSE-এ); বদলাতে চাইলে এই দুই জায়গায়                                                                                                                                 | হয়েছে   |

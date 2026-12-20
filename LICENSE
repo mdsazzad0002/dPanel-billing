@@ -1,0 +1,62 @@
+DPANEL BILLING FREE USE LICENSE
+===============================
+
+Copyright (c) 2026 mdsazzad0002.
+
+This software is free to use and its source can be read by everyone. It has no
+license key, no activation and no paid features.
+
+1. WHAT YOU MAY DO
+
+You may, for free and also for a business:
+
+- download, read and study the source code
+- install and run the software on your own servers
+- use it to sell hosting, virtual servers, domains and related services to your
+  own customers
+- show it to your customers under your own name, logo, colours, domain, emails
+  and invoices, without naming this project
+- change the source code for your own installation, or pay someone to do so
+
+2. WHAT NEEDS WRITTEN PERMISSION
+
+Without written permission from the copyright holder, you may not:
+
+- sell, rent or sublicense the software itself
+- sell access to the software as a billing product for other hosting companies
+- publish or pass on the software, changed or not, as your own product or under
+  another name
+- put the software into another product that you publish or sell
+- remove the copyright and license notices from the source code
+
+Section 1 allows your own branding on the pages, emails and invoices of your own
+installation. It does not allow you to pass on a rebranded copy.
+
+3. CONTRIBUTIONS
+
+If you send code, documentation or other contributions to this project, you keep
+the ownership of them, and you allow the copyright holder to use, change and
+distribute them as part of this project, under this license or a later one.
+
+4. OTHER SOFTWARE
+
+The libraries that this software uses have their own licenses. dPanel is a
+separate program with a separate license. Names such as Proxmox, PayPal,
+SSLCommerz, bKash, Nagad and ResellerClub belong to their owners.
+
+5. NO WARRANTY
+
+The software is provided "as is", without warranty of any kind. To the extent
+the law allows, the copyright holder is not liable for any damage from using it,
+such as lost data, downtime, security incidents, wrong invoices, failed payments
+or lost business. You are responsible for securing and backing up your servers,
+and for the tax, privacy and consumer laws that apply to you.
+
+6. PERMISSION
+
+To ask for permission, contact the project owner through the repository:
+
+    https://github.com/mdsazzad0002/dPanel-builling
+
+This is a source-available license. It is not an open-source license as defined
+by the Open Source Initiative, because it limits redistribution.

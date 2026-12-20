@@ -6,6 +6,11 @@ use App\Models\Setting;
 
 final class Branding
 {
+    public static function name(): string
+    {
+        return (string) Setting::read('company_name', (string) config('app.name'));
+    }
+
     /** @return array{logo: string|null, color: string|null, on_color: string|null} */
     public static function current(): array
     {

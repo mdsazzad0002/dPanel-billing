@@ -4,15 +4,18 @@ namespace App\Providers;
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\Branding;
 use App\Support\Impersonation;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\Mime\Address;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +42,13 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (Failed $event): void {
             if ($event->user instanceof User) {
                 ActivityLog::record($event->user, 'login.failed');
+            }
+        });
+        // Emails come from the company name in the settings, unless MAIL_FROM_NAME is another name.
+        Event::listen(function (MessageSending $event): void {
+            $from = $event->message->getFrom();
+            if (count($from) === 1 && $from[0]->getName() === config('app.name')) {
+                $event->message->from(new Address($from[0]->getAddress(), Branding::name()));
             }
         });
     }

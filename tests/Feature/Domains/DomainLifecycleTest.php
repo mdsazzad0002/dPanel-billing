@@ -107,7 +107,7 @@ class DomainLifecycleTest extends DomainTestCase
 
     private function work(): void
     {
-        $this->artisan('queue:work', ['--once' => true, '--sleep' => 0, '--tries' => 3]);
+        $this->artisan('queue:work', ['--queue' => 'orders,default', '--once' => true, '--sleep' => 0, '--tries' => 3]);
     }
 
     private function lost(): RegistrarException

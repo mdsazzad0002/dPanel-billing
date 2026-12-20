@@ -80,6 +80,11 @@ class BillingSettingController extends Controller
             'currencies.*' => ['string', Rule::in($gateways->choices($method))],
         ];
         foreach ($method->fields() as $field) {
+            if ($field['type'] === 'checkbox') {
+                $rules['config.'.$field['name']] = ['nullable', 'boolean'];
+
+                continue;
+            }
             $isKept = $field['type'] === 'secret' && $setting->value($field['name']) !== '';
             $rules['config.'.$field['name']] = [Rule::requiredIf($isEnabled && ! $isKept), 'nullable', 'string', 'max:2000'];
         }

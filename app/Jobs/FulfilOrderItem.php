@@ -9,6 +9,7 @@ use App\Notifications\ServiceNeedsAttention;
 use App\Services\Billing\BillingException;
 use App\Services\Provisioning\ProvisioningException;
 use App\Services\Provisioning\ServiceManager;
+use App\Support\OrderWorker;
 use App\Support\StaffAlert;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,7 +33,10 @@ class FulfilOrderItem implements ShouldBeUnique, ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public readonly OrderItem $item) {}
+    public function __construct(public readonly OrderItem $item)
+    {
+        $this->onQueue(OrderWorker::QUEUE);
+    }
 
     public function uniqueId(): string
     {

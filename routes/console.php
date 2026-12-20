@@ -16,4 +16,4 @@ Schedule::command('billing:automate')->hourly()->withoutOverlapping(60);
 Schedule::command('model:prune', ['--model' => [ServerCheck::class, ActivityLog::class]])->daily();
 
 // One cron entry is enough: it also works through the queue.
-Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping(5)->runInBackground();
+Schedule::command('queue:work --queue=orders,default --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping(5)->runInBackground();

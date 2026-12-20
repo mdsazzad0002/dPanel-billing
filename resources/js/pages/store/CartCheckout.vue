@@ -300,6 +300,10 @@ function reload(changes: { coupon?: string; country?: string }): void {
                     >Place order</Button
                 >
                 <p class="text-center text-xs text-muted-foreground">
+                    <template v-if="!domains.length"
+                        >You do not need a domain to order: add one at any
+                        time.</template
+                    >
                     You choose how to pay on the next page.
                 </p>
             </aside>

@@ -15,6 +15,7 @@ use App\Services\Billing\InvoicePdf;
 use App\Services\Billing\PaymentRecorder;
 use App\Services\Payments\GatewayException;
 use App\Services\Payments\GatewayManager;
+use App\Services\Payments\ManualGateway;
 use App\Services\Payments\OnlineGateway;
 use App\Services\Payments\PaymentGateway;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,7 +117,13 @@ class InvoiceController extends Controller
         abort_unless(isset($gateways->usable($invoice->currency)[PaymentRecorder::MANUAL]), 404);
         $data = $request->validate(['transaction' => ['required', 'string', 'max:100']]);
 
-        $this->orFail(fn () => $recorder->claim($invoice, $data['transaction']));
+        $isBelieved = $gateways->setting(PaymentRecorder::MANUAL)->value(ManualGateway::AUTO_APPROVE) === '1';
+        $payment = $this->orFail(fn () => $recorder->claim($invoice, $data['transaction'], $isBelieved));
+        if ($payment->status === PaymentStatus::Completed && $invoice->order_id !== null) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Thank you, it is paid. We are setting up your order.')]);
+
+            return to_route('orders.show', $invoice->order_id);
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Thank you. We will check your payment.')]);
 
         return to_route('invoices.show', $invoice);

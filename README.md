@@ -12,7 +12,7 @@ Sell hosting, virtual servers and domains. It takes the order and the payment, m
 - A domain search with live results: from the registrar, or from the registries themselves when there is no account yet
 - A cart: several hosting packages and domains in one order and one invoice
 - Orders with their progress, for the customer and for the staff
-- One hosting package for each customer, with what they use of it; others can help with their websites through Shared access in dPanel
+- Several hosting packages for each customer, with what they use of each, and no domain needed to order; others can help with their websites through Shared access in dPanel
 - Taking over accounts, websites and packages that were made on a dPanel server, and removing those you do not want
 - Moving hosting from one dPanel server to another, with mail and DNS records
 - Support tickets, an income report, an activity log, and staff who only answer tickets
@@ -78,12 +78,28 @@ php artisan billing:install
 
 Keep a copy of `.env` in a safe place. Without its `APP_KEY` the saved passwords of servers, payment accounts and registrars cannot be read.
 
+## Demo
+
+On a test system (`APP_ENV=local`) this fills the shop with plans, customers, orders and invoices:
+
+```bash
+php artisan db:seed --class=DemoSeeder
+```
+
+| Log in as     | Email              | Password   |
+| ------------- | ------------------ | ---------- |
+| Administrator | `admin@demo.test`  | `password` |
+| Customer      | `client@demo.test` | `password` |
+| New customer  | `new@demo.test`    | `password` |
+
+Log in at `/login`; the administrator then goes to `/admin`. Everybody can read these passwords, so never use the demo accounts on a real shop. The seeder does not run in production.
+
 ## First settings
 
 1. **Settings**: your company, logo, currencies and tax.
 2. **Servers**: see below.
 3. **Plans**: the limits, the servers and the prices.
-4. **Settings → Payments**: turn on a way to pay and fill in its account.
+4. **Settings → Payments**: turn on a way to pay and fill in its account. Payments through SSLCommerz and PayPal are checked with them and approved by themselves. A payment by hand waits for you, unless you turn on **Approve by itself**: then hosting is made as soon as the customer enters a transaction ID, also a false one.
 5. **Domain prices**, when you sell domains.
 
 Try it first with the sandbox of the payment account and an order of your own.
@@ -131,7 +147,7 @@ php artisan up
 
 ## When something is wrong
 
-- **An order is paid but there is no hosting**: open the hosting in the admin pages. It is tried again every ten minutes.
+- **An order is paid but there is no hosting**: the account is made right after the payment, and cron tries again when that did not work. Open the hosting in the admin pages to see why.
 - **Nothing happens by itself**: cron does not run. Try `php artisan schedule:run` by hand.
 - **dPanel answers "Source IP is not allowed"**: the address in `WHMCS_ALLOWED_IPS` is not the one that this server uses to go out.
 - **Letters are not joined in the PDF of an invoice** (Bangla, Hindi, Arabic): use **Print** on the invoice and save it as PDF there.

@@ -39,7 +39,7 @@ const props = defineProps<{
         fields: {
             name: string;
             label: string;
-            type: 'text' | 'secret' | 'textarea';
+            type: 'text' | 'secret' | 'textarea' | 'checkbox';
             value: string;
             is_set: boolean;
         }[];
@@ -272,7 +272,20 @@ const area =
                             :key="field.name"
                             class="grid gap-2"
                         >
-                            <Label :for="`${item.key}-${field.name}`">{{
+                            <label
+                                v-if="field.type === 'checkbox'"
+                                class="flex items-start gap-2 text-sm"
+                            >
+                                <input
+                                    type="checkbox"
+                                    :name="`config[${field.name}]`"
+                                    value="1"
+                                    class="mt-0.5 size-4 shrink-0 accent-primary"
+                                    :checked="field.value === '1'"
+                                />
+                                {{ field.label }}
+                            </label>
+                            <Label v-else :for="`${item.key}-${field.name}`">{{
                                 field.label
                             }}</Label>
                             <textarea
@@ -285,7 +298,7 @@ const area =
                                 :value="field.value"
                             ></textarea>
                             <Input
-                                v-else
+                                v-else-if="field.type !== 'checkbox'"
                                 :id="`${item.key}-${field.name}`"
                                 :name="`config[${field.name}]`"
                                 :type="

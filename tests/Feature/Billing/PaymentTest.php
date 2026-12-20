@@ -5,6 +5,7 @@ namespace Tests\Feature\Billing;
 use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Jobs\FulfilOrderItem;
 use App\Models\GatewaySetting;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -15,6 +16,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 
 class PaymentTest extends BillingTestCase
 {
@@ -234,6 +236,29 @@ class PaymentTest extends BillingTestCase
         $record(['amount' => '0'])->assertSessionHasErrors('amount');
         $record(['amount' => '600', 'transaction_id' => 'TRX2'])->assertSessionHasNoErrors();
         $this->assertSame(InvoiceStatus::Paid, $invoice->refresh()->status);
+    }
+
+    public function test_a_manual_payment_can_be_approved_by_itself(): void
+    {
+        $this->actingAs($this->admin)->put(route('admin.billing.gateway', 'manual'), [
+            'is_enabled' => '1', 'currencies' => ['BDT'], 'config' => ['instructions' => 'Send it to 017', 'auto_approve' => '1'],
+        ])->assertSessionHasNoErrors();
+        $invoice = $this->invoice();
+        $this->post(route('invoices.claim', $invoice), ['transaction' => 'TRX1'])->assertRedirect(route('orders.show', $invoice->order_id));
+
+        $this->assertSame(InvoiceStatus::Paid, $invoice->refresh()->status);
+        Queue::assertPushedOn('orders', FulfilOrderItem::class);
+        Notification::assertSentTo($this->admin, PaymentNeedsAttention::class);
+
+        // The same transaction does not pay for a second order.
+        $second = $this->invoice();
+        $this->post(route('invoices.claim', $second), ['transaction' => 'TRX1'])->assertSessionHasErrors('payment');
+        $this->assertSame(InvoiceStatus::Unpaid, $second->refresh()->status);
+
+        // Turned off again, the staff decide.
+        $this->actingAs($this->admin)->put(route('admin.billing.gateway', 'manual'), ['is_enabled' => '1', 'currencies' => ['BDT'], 'config' => ['instructions' => 'Send it to 017']])->assertSessionHasNoErrors();
+        $this->actingAs($this->client)->post(route('invoices.claim', $second), ['transaction' => 'TRX2'])->assertRedirect(route('invoices.show', $second));
+        $this->assertSame(InvoiceStatus::Unpaid, $second->refresh()->status);
     }
 
     public function test_only_enabled_gateways_with_the_right_currency_can_be_used(): void

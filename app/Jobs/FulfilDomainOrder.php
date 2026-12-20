@@ -7,6 +7,7 @@ use App\Notifications\DomainNeedsAttention;
 use App\Services\Billing\BillingException;
 use App\Services\Domains\DomainManager;
 use App\Services\Domains\RegistrarException;
+use App\Support\OrderWorker;
 use App\Support\StaffAlert;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,7 +31,10 @@ class FulfilDomainOrder implements ShouldBeUnique, ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public readonly DomainOrder $item) {}
+    public function __construct(public readonly DomainOrder $item)
+    {
+        $this->onQueue(OrderWorker::QUEUE);
+    }
 
     public function uniqueId(): string
     {

@@ -3,10 +3,12 @@
 namespace Tests\Feature\Domains;
 
 use App\Enums\DomainAction;
+use App\Enums\InvoiceStatus;
 use App\Jobs\FulfilDomainOrder;
 use App\Jobs\FulfilOrderItem;
 use App\Models\Coupon;
 use App\Models\DomainOrder;
+use App\Models\GatewaySetting;
 use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -112,6 +114,20 @@ class CartTest extends DomainTestCase
         $services = $this->client->services()->orderBy('id')->get();
         $this->assertNull($services[0]->panel_email);
         $this->assertStringContainsString("+h{$services[1]->id}@", (string) $services[1]->panel_email);
+    }
+
+    public function test_an_order_with_a_domain_is_never_approved_by_itself(): void
+    {
+        GatewaySetting::query()->create(['key' => 'manual', 'is_enabled' => true, 'is_sandbox' => false, 'currencies' => ['BDT'], 'config' => ['instructions' => 'Send it', 'auto_approve' => '1']]);
+        $this->actingAs(User::factory()->create());
+        $this->post(route('cart.plan', $this->plan));
+        $this->addDomain('example.com');
+        $this->place(250000)->assertSessionHasNoErrors();
+        $invoice = Invoice::query()->sole();
+
+        $this->post(route('invoices.claim', $invoice), ['transaction' => 'TRX1'])->assertRedirect(route('invoices.show', $invoice));
+        $this->assertSame(InvoiceStatus::Unpaid, $invoice->refresh()->status);
+        Queue::assertNothingPushed();
     }
 
     public function test_when_one_thing_cannot_be_ordered_nothing_is(): void

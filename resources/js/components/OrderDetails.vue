@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePoll } from '@inertiajs/vue3';
 import { CircleCheck, Clock, Globe, Server, TriangleAlert } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, onUnmounted, watch } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InvoiceStatusBadge from '@/components/InvoiceStatusBadge.vue';
 import OrderStageBadge from '@/components/OrderStageBadge.vue';
@@ -35,6 +35,25 @@ const step = computed(() => {
             return 3;
     }
 });
+
+// Hosting is ready within seconds, so the page looks again by itself. Not for
+// ever: a domain can wait for the staff for days.
+const { start, stop } = usePoll(3000, {}, { autoStart: false });
+let giveUp: ReturnType<typeof setTimeout> | undefined;
+watch(
+    () => props.order.stage === 'working',
+    (isWorking) => {
+        clearTimeout(giveUp);
+        stop();
+
+        if (isWorking && typeof window !== 'undefined') {
+            start();
+            giveUp = setTimeout(stop, 120_000);
+        }
+    },
+    { immediate: true },
+);
+onUnmounted(() => clearTimeout(giveUp));
 
 const explanation = computed(() => {
     if (props.forStaff) {

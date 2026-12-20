@@ -88,12 +88,32 @@ class PaymentRecorder
         });
     }
 
-    /** A customer says they have paid by hand. */
-    public function claim(Invoice $invoice, string $customerReference): Payment
+    /**
+     * A customer says they have paid by hand.
+     *
+     * @param  bool  $isBelieved  count it at once; the staff look later. Not for
+     *                            domains: a registrar does not give the money back.
+     */
+    public function claim(Invoice $invoice, string $customerReference, bool $isBelieved = false): Payment
     {
-        return DB::transaction(function () use ($invoice, $customerReference): Payment {
+        return DB::transaction(function () use ($invoice, $customerReference, $isBelieved): Payment {
             $invoice = $this->locked($invoice);
             $this->mustBePayable($invoice);
+            if ($isBelieved && $invoice->order?->domainOrders()->exists() === false) {
+                $this->mustBeNewTransaction($customerReference);
+                $payment = $this->newPayment($invoice, [
+                    'gateway' => self::MANUAL,
+                    'amount' => $invoice->balance(),
+                    'customer_reference' => $customerReference,
+                    'transaction_id' => $customerReference,
+                    'note' => 'Approved by itself',
+                    'decided_at' => now(),
+                ]);
+                $this->complete($invoice, $payment);
+                $this->tellStaff($invoice, "Approved by itself. Check that the money arrived. Transaction: {$customerReference}");
+
+                return $payment;
+            }
             $payment = $this->newPayment($invoice, [
                 'gateway' => self::MANUAL,
                 'amount' => $invoice->balance(),

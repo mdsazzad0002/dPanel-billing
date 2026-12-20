@@ -13,6 +13,7 @@ use App\Models\Domain;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\OrderWorker;
 use Illuminate\Support\Str;
 
 /** Call it in the transaction that marks the invoice as paid. */
@@ -66,5 +67,6 @@ class OrderFulfiller
             }
             FulfilDomainOrder::dispatch($item)->afterCommit();
         }
+        OrderWorker::afterResponse();
     }
 }

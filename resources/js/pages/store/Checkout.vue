@@ -304,6 +304,10 @@ function reload(changes: {
                     >Place order</Button
                 >
                 <p class="text-center text-xs text-muted-foreground">
+                    <template v-if="!operating_systems"
+                        >You do not need a domain to order: add one in the
+                        control panel at any time.</template
+                    >
                     You choose how to pay on the next page.
                 </p>
             </aside>

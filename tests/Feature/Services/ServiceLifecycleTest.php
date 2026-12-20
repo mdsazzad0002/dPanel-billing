@@ -165,7 +165,7 @@ class ServiceLifecycleTest extends BillingTestCase
 
     private function work(): void
     {
-        $this->artisan('queue:work', ['--once' => true, '--sleep' => 0, '--tries' => 3]);
+        $this->artisan('queue:work', ['--queue' => 'orders,default', '--once' => true, '--sleep' => 0, '--tries' => 3]);
     }
 
     public function test_a_paid_invoice_makes_one_service_and_one_job(): void

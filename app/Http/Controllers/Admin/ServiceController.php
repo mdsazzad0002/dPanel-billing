@@ -19,6 +19,7 @@ use App\Services\Billing\BillingException;
 use App\Services\Provisioning\ProvisioningException;
 use App\Services\Provisioning\ServiceManager;
 use App\Services\Provisioning\ServiceMover;
+use App\Support\OrderWorker;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -143,6 +144,7 @@ class ServiceController extends Controller
             foreach ($items as $item) {
                 $item->update(['error' => null]);
                 FulfilOrderItem::dispatch($item)->afterCommit();
+                OrderWorker::afterResponse();
             }
 
             return $items->count();

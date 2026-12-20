@@ -22,7 +22,7 @@ interface PaymentGateway
     /**
      * What an administrator has to fill in. A `secret` never goes back to the browser.
      *
-     * @return list<array{name: string, label: string, type: 'text'|'secret'|'textarea'}>
+     * @return list<array{name: string, label: string, type: 'text'|'secret'|'textarea'|'checkbox'}>
      */
     public function fields(): array;
 }

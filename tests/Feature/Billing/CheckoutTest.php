@@ -4,6 +4,7 @@ namespace Tests\Feature\Billing;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
+use App\Enums\ServiceStatus;
 use App\Models\Coupon;
 use App\Models\Invoice;
 use App\Models\Order;
@@ -53,6 +54,29 @@ class CheckoutTest extends BillingTestCase
 
         app(PaymentRecorder::class)->cancel($first);
         $this->order()->assertSessionHasNoErrors();
+    }
+
+    public function test_the_order_page_shows_the_hosting_a_customer_has_before_the_form(): void
+    {
+        $hosting = fn (?array $expected) => $this->actingAs($this->client)->get(route('checkout.show', $this->plan))
+            ->assertOk()->assertInertia(fn ($page) => $page->where('own_hosting', $expected));
+
+        $hosting(null);
+        $invoice = $this->invoice();
+        $hosting(['plan_name' => 'Basic', 'service_id' => null, 'invoice_id' => $invoice->id]);
+
+        app(PaymentRecorder::class)->cancel($invoice);
+        $hosting(null);
+
+        $service = $this->client->services()->create([
+            'server_id' => Server::query()->value('id'), 'plan_id' => $this->plan->id, 'plan_name' => 'Basic',
+            'package_slug' => $this->plan->package_slug, 'external_id' => 'own-1', 'status' => ServiceStatus::Active,
+            'cycle' => 'monthly', 'currency' => 'BDT', 'amount' => 100,
+        ]);
+        $hosting(['plan_name' => 'Basic', 'service_id' => $service->id, 'invoice_id' => null]);
+
+        $service->update(['status' => ServiceStatus::Terminated]);
+        $hosting(null);
     }
 
     public function test_full_and_dead_servers_get_no_orders(): void

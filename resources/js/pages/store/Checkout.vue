@@ -10,7 +10,10 @@ import { Label } from '@/components/ui/label';
 import { cycleLabels, formatMoney, formatStorage } from '@/lib/format';
 import { home } from '@/routes';
 import { show, store } from '@/routes/checkout';
+import { show as showInvoice } from '@/routes/invoices';
+import { show as showService } from '@/routes/services';
 import type { PackageLimits } from '@/types/plan';
+import type { OwnHosting } from '@/types/service';
 
 const props = defineProps<{
     plan: {
@@ -19,6 +22,7 @@ const props = defineProps<{
         description: string | null;
         limits: PackageLimits | null;
     };
+    own_hosting: OwnHosting | null;
     /** Only for a VPS: the systems to choose from. */
     operating_systems: { key: string; name: string }[] | null;
     prices: { cycle: string; amount: number; setup_fee: number }[];
@@ -105,7 +109,40 @@ function reload(changes: {
             {{ plan.description }}
         </p>
 
+        <section
+            v-if="own_hosting"
+            class="mt-8 max-w-2xl space-y-4 rounded-2xl border bg-card p-5 shadow-sm sm:p-6"
+        >
+            <template v-if="own_hosting.service_id">
+                <h2 class="text-lg font-medium">You already have hosting</h2>
+                <p class="text-sm text-muted-foreground">
+                    Each customer has one hosting package, and yours is
+                    {{ own_hosting.plan_name }}. For more room, upgrade it.
+                    Others can help with your websites through Shared access in
+                    the control panel.
+                </p>
+                <Button as-child
+                    ><Link :href="showService(own_hosting.service_id)"
+                        >Open my hosting</Link
+                    ></Button
+                >
+            </template>
+            <template v-else>
+                <h2 class="text-lg font-medium">You already ordered hosting</h2>
+                <p class="text-sm text-muted-foreground">
+                    Each customer has one hosting package, and your order for
+                    {{ own_hosting.plan_name }} is still open. If it is not paid
+                    yet, you can pay it, or cancel it to order this plan.
+                </p>
+                <Button v-if="own_hosting.invoice_id" as-child
+                    ><Link :href="showInvoice(own_hosting.invoice_id)"
+                        >Open the invoice</Link
+                    ></Button
+                >
+            </template>
+        </section>
         <Form
+            v-else
             v-bind="store.form(plan.id)"
             class="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-8"
             :options="{ preserveScroll: true }"

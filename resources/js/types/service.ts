@@ -35,7 +35,8 @@ export type VpsDetails = {
 
 /** The live state from Proxmox. */
 export type VpsState = {
-    status: 'running' | 'stopped' | string;
+    /** 'running', 'stopped' or another word of Proxmox. */
+    status: string;
     uptime: number;
     cpu_percent: number;
     cpus: number;
@@ -44,4 +45,11 @@ export type VpsState = {
     disk_total_gb: number;
     net_in_mb: number;
     net_out_mb: number;
+};
+
+/** The hosting, or the order for it, that a customer has already. */
+export type OwnHosting = {
+    plan_name: string;
+    service_id: number | null;
+    invoice_id: number | null;
 };

@@ -50,12 +50,44 @@ class ServerPicker
     /** One person has one hosting package, on whatever server. Closed hosting and virtual servers do not count. */
     public function hasHosting(User $user, ?Service $except = null): bool
     {
-        $onDpanel = fn (Builder $query) => $query->where('type', ServerType::Dpanel);
+        return $this->hosting($user)->when($except, fn (Builder $query, Service $service) => $query->whereKeyNot($service->id))->exists()
+            || $this->hostingOrders($user)->exists();
+    }
 
-        return Service::query()->where('user_id', $user->id)->where('status', '!=', ServiceStatus::Terminated)->whereHas('server', $onDpanel)
-            ->when($except, fn (Builder $query, Service $service) => $query->whereKeyNot($service->id))->exists()
-            || OrderItem::holdingPlace()->whereNull('service_id')->whereHas('server', $onDpanel)
-                ->whereHas('order', fn (Builder $query) => $query->where('user_id', $user->id))->exists();
+    /**
+     * What keeps the customer from ordering hosting, with the page where they
+     * can upgrade or cancel it.
+     *
+     * @return array{plan_name: string, service_id: int|null, invoice_id: int|null}|null `OwnHosting` in resources/js/types/service.ts
+     */
+    public function ownHosting(User $user): ?array
+    {
+        $service = $this->hosting($user)->latest('id')->first();
+        if ($service !== null) {
+            return ['plan_name' => $service->plan_name, 'service_id' => $service->id, 'invoice_id' => null];
+        }
+        $item = $this->hostingOrders($user)->latest('id')->first();
+
+        return $item === null ? null : [
+            'plan_name' => $item->plan_name,
+            'service_id' => null,
+            'invoice_id' => $user->invoices()->where('order_id', $item->order_id)->value('id'),
+        ];
+    }
+
+    /** @return Builder<Service> */
+    private function hosting(User $user): Builder
+    {
+        return Service::query()->where('user_id', $user->id)->where('status', '!=', ServiceStatus::Terminated)
+            ->whereHas('server', fn (Builder $query) => $query->where('type', ServerType::Dpanel));
+    }
+
+    /** @return Builder<OrderItem> orders that have not made their hosting yet */
+    private function hostingOrders(User $user): Builder
+    {
+        return OrderItem::holdingPlace()->whereNull('service_id')
+            ->whereHas('server', fn (Builder $query) => $query->where('type', ServerType::Dpanel))
+            ->whereHas('order', fn (Builder $query) => $query->where('user_id', $user->id));
     }
 
     /**

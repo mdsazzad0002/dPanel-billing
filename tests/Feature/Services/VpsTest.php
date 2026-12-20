@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Plan;
 use App\Models\Server;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Billing\BillingException;
 use App\Services\Billing\PaymentRecorder;
@@ -222,6 +223,7 @@ class VpsTest extends BillingTestCase
 
     public function test_an_empty_ip_pool_stops_the_order_before_payment(): void
     {
+        Setting::write(['one_per_type' => '0']);
         $this->paidVps();
         $this->order(['os' => 'debian-12'])->assertSessionHasErrors('order');
         $this->assertSame(1, OrderItem::query()->count());

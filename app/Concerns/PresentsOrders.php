@@ -34,12 +34,14 @@ trait PresentsOrders
             'type' => 'service',
             'title' => $item->plan_name,
             'what' => match ($item->kind) {
-                OrderItemKind::New => __('New hosting'),
+                OrderItemKind::New => $order->gift_name === null ? __('New hosting') : __('Hosting for :name', ['name' => $order->gift_name]),
                 OrderItemKind::Upgrade => __('Change of plan'),
                 OrderItemKind::Renewal => __('Renewal'),
             },
             'amount' => $item->amount + $item->setup_fee,
-            'target_id' => $item->service_id,
+            // A gift is of the other person: the buyer cannot open it.
+            'target_id' => $order->gift_email !== null && ! $forStaff ? null : $item->service_id,
+            'is_gift' => $order->gift_email !== null,
             // Hosting that a reseller bought for a customer has its page in their panel.
             'is_resold' => $order->customer_id !== null,
             'is_done' => $item->fulfilled_at !== null,
@@ -53,6 +55,7 @@ trait PresentsOrders
             'what' => __('Domain').', '.mb_strtolower($item->action->label()).', '.trans_choice(':count year|:count years', $item->years),
             'amount' => $item->amount,
             'target_id' => $item->domain_id,
+            'is_gift' => false,
             'is_resold' => false,
             'is_done' => $item->fulfilled_at !== null,
             'done_at' => $item->fulfilled_at?->toIso8601String(),

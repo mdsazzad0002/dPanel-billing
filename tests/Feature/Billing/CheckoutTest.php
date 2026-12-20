@@ -48,6 +48,7 @@ class CheckoutTest extends BillingTestCase
 
     public function test_a_customer_can_have_more_hosting(): void
     {
+        Setting::write(['one_per_type' => '0']);
         $first = Server::query()->sole();
         $second = $this->addServer();
         $servers = fn () => OrderItem::query()->orderBy('id')->pluck('server_id')->all();
@@ -69,6 +70,7 @@ class CheckoutTest extends BillingTestCase
 
     public function test_unpaid_orders_cannot_take_every_place(): void
     {
+        Setting::write(['one_per_type' => '0']);
         for ($count = 0; $count < 10; $count++) {
             app(OrderPlacer::class)->place($this->client, $this->plan, $this->plan->prices()->where('cycle', 'monthly')->firstOrFail(), null, 100000, ['phone' => '1', 'address' => 'a', 'city' => 'b', 'country' => 'BD']);
         }

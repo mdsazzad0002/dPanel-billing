@@ -3,6 +3,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import BillingFields from '@/components/BillingFields.vue';
+import GiftFields from '@/components/GiftFields.vue';
 import InputError from '@/components/InputError.vue';
 import OrderSteps from '@/components/OrderSteps.vue';
 import QuoteRows from '@/components/QuoteRows.vue';
@@ -22,6 +23,8 @@ const props = defineProps<{
     /** A coupon is only for hosting. */
     has_hosting: boolean;
     quote: CartQuote;
+    /** The customer has one of this type already. */
+    held_type: string | null;
     /** Ours; empty when there are none. */
     nameservers: string[];
     profile: Record<string, string | null> | null;
@@ -202,6 +205,12 @@ function reload(changes: { coupon?: string; country?: string }): void {
                     </div>
                     <InputError class="mt-3" :message="errors.nameservers" />
                 </fieldset>
+
+                <GiftFields
+                    v-if="!domains.length"
+                    :errors="errors"
+                    :held-type="held_type"
+                />
 
                 <fieldset
                     class="rounded-2xl border bg-card p-5 shadow-sm sm:p-6"

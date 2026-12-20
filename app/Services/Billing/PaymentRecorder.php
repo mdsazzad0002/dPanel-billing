@@ -221,6 +221,7 @@ class PaymentRecorder
         $paid = $invoice->paidAmount();
         if ($paid >= $invoice->total) {
             $invoice->update(['status' => InvoiceStatus::Paid, 'paid_at' => now()]);
+            app(Referrals::class)->paid($invoice, $payment, $this->credits);
             if ($invoice->order !== null) {
                 $this->fulfiller->paid($invoice->order);
             }

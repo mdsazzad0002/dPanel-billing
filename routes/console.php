@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('billing:check-servers')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('billing:sync-packages')->dailyAt('03:30');
+// Often, so a day without an answer is rare; the last figure of a day stays.
+Schedule::command('billing:record-usage')->everySixHours()->withoutOverlapping(30);
 Schedule::command('billing:check-payments')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('billing:fulfil-orders')->everyTenMinutes()->withoutOverlapping(10);
 // Six hours is soon enough to see that a transfer has arrived.

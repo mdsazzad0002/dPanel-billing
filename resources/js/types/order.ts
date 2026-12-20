@@ -30,6 +30,8 @@ export type OrderLine = {
     target_id: number | null;
     /** Bought by a reseller for a customer. */
     is_resold: boolean;
+    /** Bought for somebody else, who has it now. */
+    is_gift: boolean;
     is_done: boolean;
     done_at: string | null;
     /** Only for the staff. */

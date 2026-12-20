@@ -28,6 +28,8 @@ declare module '@inertiajs/core' {
             brand: Brand;
             auth: Auth;
             unpaid_invoices: number;
+            /** 0 when a reference earns nothing. */
+            referral_percent: number;
             answered_tickets: number;
             /** Only for administrators and staff. */
             open_tickets: number | null;

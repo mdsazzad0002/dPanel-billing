@@ -12,6 +12,7 @@ use App\Models\Coupon;
 use App\Models\Plan;
 use App\Models\PlanPrice;
 use App\Services\Billing\BillingException;
+use App\Services\Billing\HostingTypes;
 use App\Services\Billing\OrderPlacer;
 use App\Services\Billing\Quote;
 use App\Support\Countries;
@@ -26,7 +27,7 @@ class CheckoutController extends Controller
 {
     use ChoosesCountry;
 
-    public function show(Request $request, Plan $plan): Response
+    public function show(Request $request, Plan $plan, HostingTypes $types): Response
     {
         $this->mustBeForSale($plan);
         $user = $request->user();
@@ -57,6 +58,7 @@ class CheckoutController extends Controller
             ],
             'profile' => $user->profile?->only(ClientProfile::FIELDS),
             'countries' => Countries::codes(),
+            'held_type' => $types->heldIn([$plan], $user),
         ]);
     }
 
@@ -74,6 +76,7 @@ class CheckoutController extends Controller
                 $request->integer('total'),
                 $request->details(),
                 $request->options(),
+                $request->gift(),
             );
         } catch (BillingException $e) {
             throw ValidationException::withMessages(['order' => $e->getMessage()]);

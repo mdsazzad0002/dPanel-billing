@@ -4,6 +4,7 @@ import {
     ArrowRightLeft,
     ChartNoAxesColumn,
     CircleGauge,
+    Gift,
     Globe,
     HardDrive,
     History,
@@ -36,7 +37,7 @@ import {
     SidebarRail,
 } from '@/components/ui/sidebar';
 import { settingPages } from '@/lib/settingPages';
-import { dashboard, home } from '@/routes';
+import { dashboard, home, references } from '@/routes';
 import { index as activity } from '@/routes/admin/activity';
 import { index as coupons } from '@/routes/admin/coupons';
 import { index as customers } from '@/routes/admin/customers';
@@ -186,6 +187,9 @@ const customerSections = computed<NavSection[]>(() => [
         items: [
             { title: 'My orders', href: orders(), icon: ShoppingCart },
             myInvoices.value,
+            ...(page.props.referral_percent
+                ? [{ title: 'References', href: references(), icon: Gift }]
+                : []),
         ],
     },
     {

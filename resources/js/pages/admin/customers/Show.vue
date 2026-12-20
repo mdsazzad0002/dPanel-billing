@@ -48,6 +48,8 @@ const props = defineProps<{
         phone: string | null;
         role: User['role'];
         reseller_discount: number | null;
+        /** Whose link they came with. */
+        referrer: { id: number; name: string } | null;
         /** Who brought them. */
         reseller: { id: number; name: string } | null;
         /** Hosting of others that they pay for. */
@@ -105,6 +107,14 @@ const account = computed(() => [
             ? formatDate(props.customer.email_verified_at)
             : 'No',
     },
+    ...(props.customer.referrer
+        ? [
+              {
+                  label: 'Came with the link of',
+                  value: props.customer.referrer.name,
+              },
+          ]
+        : []),
     { label: 'Phone for logging in', value: props.customer.phone ?? '–' },
     {
         label: 'Two-factor authentication',

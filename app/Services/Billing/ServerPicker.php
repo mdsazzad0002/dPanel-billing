@@ -85,7 +85,7 @@ class ServerPicker
             ->whereHas('service', fn (Builder $query) => $query->where('user_id', $user->id))
             // Hosting can belong to somebody else than who ordered it.
             ->orWhere(fn (Builder $query) => $query->whereNull('service_id')->whereHas('order', fn (Builder $query) => $query
-                ->where('customer_id', $user->id)->orWhere(fn (Builder $query) => $query->whereNull('customer_id')->where('user_id', $user->id)))))
+                ->where('customer_id', $user->id)->orWhere(fn (Builder $query) => $query->whereNull('customer_id')->whereNull('gift_email')->where('user_id', $user->id)))))
             ->when($except, fn (Builder $query, Service $service) => $query->where(fn (Builder $query) => $query->whereNull('service_id')->orWhere('service_id', '!=', $service->id)));
         $extra = ServiceTransfer::holdingPlace()->where('user_id', $user->id)
             ->when($except, fn (Builder $query, Service $service) => $query->where('service_id', '!=', $service->id));

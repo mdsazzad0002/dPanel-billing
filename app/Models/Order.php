@@ -24,13 +24,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property Currency $currency
  * @property int $total
  * @property CarbonImmutable $created_at
+ * @property string|null $gift_name bought for this person, who gets the hosting
+ * @property string|null $gift_email
  * @property-read User $user
  * @property-read User|null $customer
  * @property-read Invoice|null $invoice
  * @property-read Collection<int, OrderItem> $items
  * @property-read Collection<int, DomainOrder> $domainOrders
  */
-#[Fillable(['customer_id', 'coupon_id', 'coupon_code', 'status', 'currency', 'total'])]
+#[Fillable(['gift_name', 'gift_email', 'customer_id', 'coupon_id', 'coupon_code', 'status', 'currency', 'total'])]
 class Order extends Model
 {
     /** @return array<string, string> */

@@ -29,6 +29,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property CarbonImmutable|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property string|null $referral_code of their own link
+ * @property int|null $referred_by whose link they came with
  * @property int|null $reseller_discount percent off every plan; null when not a reseller
  * @property int|null $reseller_id the reseller who brought them
  * @property CarbonImmutable|null $created_at
@@ -37,7 +39,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read User|null $reseller
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'reseller_id'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'reseller_id', 'referral_code', 'referred_by'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -115,6 +117,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function tradeName(): string
     {
         return $this->profile->company ?? $this->name;
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by');
+    }
+
+    /** @return HasMany<User, $this> */
+    public function referredUsers(): HasMany
+    {
+        return $this->hasMany(self::class, 'referred_by');
     }
 
     /** @return BelongsTo<User, $this> */

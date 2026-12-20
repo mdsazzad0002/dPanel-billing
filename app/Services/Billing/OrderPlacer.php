@@ -17,8 +17,8 @@ class OrderPlacer
      * @param  array<string, string|null>  $details  billing details
      * @param  array{os?: string, hostname?: string}  $options  chosen for a VPS
      */
-    public function place(User $user, Plan $plan, PlanPrice $price, ?string $couponCode, int $expectedTotal, array $details, array $options = []): Invoice
+    public function place(User $user, Plan $plan, PlanPrice $price, ?string $couponCode, int $expectedTotal, array $details, array $options = [], ?Gift $gift = null): Invoice
     {
-        return $this->orders->place($user, [CartLine::hosting($plan, $price, $options)], $price->currency, $couponCode, $expectedTotal, $details);
+        return $this->orders->place($user, [CartLine::hosting($plan, $price, $options)], $price->currency, $couponCode, $expectedTotal, $details, gift: $gift);
     }
 }

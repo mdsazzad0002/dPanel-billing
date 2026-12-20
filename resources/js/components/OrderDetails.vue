@@ -26,6 +26,15 @@ const props = defineProps<{
     forStaff?: boolean;
 }>();
 
+const whoGets = computed(() => {
+    if (props.items.some((item) => item.is_gift)) {
+        return 'the person you bought it for gets';
+    }
+
+    return props.items.some((item) => item.is_resold)
+        ? 'your customer gets'
+        : 'you will get';
+});
 const step = computed(() => {
     switch (props.order.stage) {
         case 'unpaid':
@@ -69,7 +78,7 @@ const explanation = computed(() => {
                 ? 'We are checking your payment. You will get an email.'
                 : 'We start on it as soon as it is paid.';
         case 'working':
-            return `Thank you, it is paid. We are setting it up, and ${props.items.some((item) => item.is_resold) ? 'your customer gets' : 'you will get'} an email when it is ready.`;
+            return `Thank you, it is paid. We are setting it up, and ${whoGets.value} an email when it is ready.`;
         case 'cancelled':
             return 'This order was cancelled. You can order again at any time.';
         default:

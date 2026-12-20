@@ -8,6 +8,7 @@ use App\Services\Billing\CartLine;
 use App\Support\Currencies;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 
 /** With a domain in the cart it wants what a registrar wants; for hosting only, less. */
 class CartOrderRequest extends DomainOrderRequest
@@ -29,6 +30,8 @@ class CartOrderRequest extends DomainOrderRequest
         if ($this->domains() === []) {
             return [...Arr::except(OrderRequest::rules(), 'cycle'), ...$common];
         }
+        // The owner of a domain is who orders it.
+        $common['is_gift'] = ['nullable', Rule::in(['0'])];
         $codes = [];
         foreach ($this->domains() as $line) {
             if ($line->isTransfer()) {
@@ -42,7 +45,7 @@ class CartOrderRequest extends DomainOrderRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return [...parent::messages(), 'auth_codes.*.required' => __('Give the transfer code of this domain.')];
+        return [...parent::messages(), 'is_gift.in' => __('A domain is always for yourself. Order the hosting for someone else on its own.'), 'auth_codes.*.required' => __('Give the transfer code of this domain.')];
     }
 
     /** @return list<CartLine> in the currency of the order */

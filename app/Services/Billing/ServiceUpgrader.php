@@ -13,6 +13,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Notifications\InvoiceCreated;
 use App\Services\Provisioning\ServiceManager;
+use App\Support\Selling;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /** A bigger plan on the same server. The customer pays the difference for the days that are left. */
 class ServiceUpgrader
 {
-    public function __construct(private readonly InvoiceMaker $invoices, private readonly ServiceManager $services) {}
+    public function __construct(private readonly InvoiceMaker $invoices, private readonly ServiceManager $services, private readonly HostingTypes $types) {}
 
     /** @return Collection<int, array{plan: Plan, price: PlanPrice, quote: Quote}> cheapest first; empty when it cannot be upgraded now */
     public function options(Service $service): Collection
@@ -29,7 +30,12 @@ class ServiceUpgrader
             return collect();
         }
 
+        // Another type is fine, unless they have that one too.
+        $own = $service->plan_id === null ? null : Plan::query()->find($service->plan_id)?->category;
+        $held = Selling::onePerType() ? array_udiff($this->types->heldBy($service->user), [$own], fn ($a, $b) => strcmp($a->value ?? '', $b->value ?? '')) : [];
+
         return Plan::query()->where('is_public', true)->with('prices')
+            ->whereNotIn('category', $held)
             ->when($service->plan_id !== null, fn (Builder $query) => $query->whereKeyNot($service->plan_id))
             ->whereHas('servers', fn (Builder $query) => $query->whereKey($service->server_id)
                 ->whereHas('packages', fn (Builder $query) => $query->whereColumn('server_packages.slug', 'plans.package_slug')))

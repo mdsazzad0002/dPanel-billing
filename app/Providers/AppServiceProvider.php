@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\Billing\Referrals;
 use App\Support\Branding;
 use App\Support\Impersonation;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (Failed $event): void {
             if ($event->user instanceof User) {
                 ActivityLog::record($event->user, 'login.failed');
+            }
+        });
+        Event::listen(function (Registered $event): void {
+            if ($event->user instanceof User) {
+                app(Referrals::class)->joined($event->user, request()->cookie(Referrals::COOKIE));
             }
         });
         // The link to choose a password came by email, so the address is theirs.

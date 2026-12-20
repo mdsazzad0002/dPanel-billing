@@ -11,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\Plan;
 use App\Models\Server;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\AccountMade;
 use App\Notifications\InvoiceCreated;
@@ -176,6 +177,7 @@ class ResellerTest extends BillingTestCase
 
     public function test_one_customer_gets_several_packages_in_one_order(): void
     {
+        Setting::write(['one_per_type' => '0']);
         $big = $this->biggerPlan();
         // 750 twice and 1500.
         $this->credit(300000);

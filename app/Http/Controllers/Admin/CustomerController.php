@@ -70,6 +70,7 @@ class CustomerController extends Controller
             'customer' => [
                 ...$customer->only(['id', 'name', 'email', 'phone', 'role', 'reseller_discount']),
                 'reseller' => $customer->reseller?->only(['id', 'name']),
+                'referrer' => $customer->referrer?->only(['id', 'name']),
                 'sold_count' => $customer->soldServices()->where('status', '!=', ServiceStatus::Terminated)->count(),
                 'has_two_factor' => $customer->two_factor_confirmed_at !== null,
                 'email_verified_at' => $customer->email_verified_at?->toIso8601String(),

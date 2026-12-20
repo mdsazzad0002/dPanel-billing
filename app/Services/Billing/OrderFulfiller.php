@@ -13,7 +13,9 @@ use App\Models\Domain;
 use App\Models\Order;
 use App\Models\Service;
 use App\Models\User;
+use App\Notifications\GiftReceived;
 use App\Support\OrderWorker;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 
 /** Call it in the transaction that marks the invoice as paid. */
@@ -25,7 +27,7 @@ class OrderFulfiller
     {
         $order->update(['status' => OrderStatus::Paid]);
         // Two orders paid at the same moment must not choose the same email.
-        $user = User::query()->lockForUpdate()->findOrFail($order->customer_id ?? $order->user_id);
+        $user = $order->gift_email === null ? User::query()->lockForUpdate()->findOrFail($order->customer_id ?? $order->user_id) : $this->receiver($order);
 
         foreach ($order->items as $item) {
             if ($item->kind === OrderItemKind::New && $item->service_id === null) {
@@ -70,5 +72,17 @@ class OrderFulfiller
             FulfilDomainOrder::dispatch($item)->afterCommit();
         }
         OrderWorker::afterResponse();
+    }
+
+    /** Who the hosting was bought for. An address without an account gets one now, and not before: anyone can type any address. */
+    private function receiver(Order $order): User
+    {
+        $user = User::query()->firstOrCreate(['email' => $order->gift_email], ['name' => $order->gift_name]);
+        if ($user->wasRecentlyCreated) {
+            $user->forceFill(['referred_by' => $order->user_id])->save();
+        }
+        $user->notify(new GiftReceived($order->user->name, $order->items->pluck('plan_name')->join(', ', ' and '), $user->wasRecentlyCreated ? Password::broker()->createToken($user) : null));
+
+        return User::query()->lockForUpdate()->findOrFail($user->id);
     }
 }

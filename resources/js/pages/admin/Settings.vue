@@ -17,6 +17,8 @@ const props = defineProps<{
         support_email: string | null;
         support_phone: string | null;
         primary_color: string | null;
+        one_per_type: boolean;
+        referral_percent: number;
     };
 }>();
 
@@ -166,6 +168,49 @@ const color = ref(props.settings.primary_color ?? '');
                     placeholder="Every administrator"
                 />
                 <InputError :message="errors.alert_email" />
+            </div>
+        </FormSection>
+        <FormSection
+            title="Selling"
+            description="What one person can order, and a thank-you for new customers."
+        >
+            <div class="grid gap-2">
+                <label class="flex items-start gap-3 text-sm">
+                    <input type="hidden" name="one_per_type" value="0" />
+                    <input
+                        type="checkbox"
+                        name="one_per_type"
+                        value="1"
+                        :checked="settings.one_per_type"
+                        class="mt-0.5 size-4 accent-primary"
+                    />
+                    <span
+                        >One package of each type for each person
+                        <span class="block text-muted-foreground"
+                            >Who wants more upgrades it, or buys one for someone
+                            else. The type is the category of the plan.</span
+                        ></span
+                    >
+                </label>
+                <InputError :message="errors.one_per_type" />
+            </div>
+            <div class="grid gap-2">
+                <Label for="referral_percent">Reward for a reference (%)</Label>
+                <Input
+                    id="referral_percent"
+                    name="referral_percent"
+                    type="number"
+                    min="0"
+                    max="50"
+                    required
+                    class="w-28"
+                    :default-value="settings.referral_percent"
+                />
+                <p class="text-sm text-muted-foreground">
+                    Of the first paid order of a new customer, without tax, as
+                    credit for the customer who sent them. 0 turns it off.
+                </p>
+                <InputError :message="errors.referral_percent" />
             </div>
         </FormSection>
         <div class="flex justify-end">

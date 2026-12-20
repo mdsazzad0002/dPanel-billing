@@ -12,8 +12,10 @@ Sell hosting, virtual servers and domains. It takes the order and the payment, m
 - A domain search with live results: from the registrar, or from the registries themselves when there is no account yet
 - A cart: several hosting packages and domains in one order and one invoice
 - Orders with their progress, for the customer and for the staff
-- Several hosting packages for each customer, with what they use of each, and no domain needed to order; others can help with their websites through Shared access in dPanel
+- One hosting package of each type for each customer (you can turn that off), and no domain needed to order; others can help with their websites through Shared access in dPanel
 - Taking over accounts, websites and packages that were made on a dPanel server, and removing those you do not want
+- Buying hosting for somebody else, and credit for customers who bring new ones
+- Disk and bandwidth of each hosting as a graph, from day to day
 - Resellers, with their own panel, customers and discount
 - Moving hosting from one dPanel server to another, with mail and DNS records
 - Support tickets, an income report, an activity log, and staff who only answer tickets
@@ -130,6 +132,18 @@ Try it first with the sandbox of the payment account and an order of your own.
 **Approve by itself** is off until you turn it on, under **Settings → Payments → Manual payment**. Nobody checks first that the money arrived, so a false transaction ID also gets hosting; you get a message for each one. Orders with a domain always wait for you, because a registrar does not give the money back.
 
 dPanel allows one account for each email. When a customer buys more hosting on the same server, the new account gets an address like `name+h12@example.com`. The customer does not need to know it: they log in from here.
+
+### One package, gifts and references
+
+All of this is under **Settings → Selling**.
+
+- **One package of each type.** The type is the category of the plan. Who wants more space or bandwidth upgrades; an unpaid order counts too. This also counts for the customers of a reseller.
+- **For someone else.** In the checkout a customer can choose **For someone else** and give a name and an email. When it is paid, that person gets the hosting and an email; an account is made if they have none. The buyer cannot open it, and the next invoices go to the new owner. A domain cannot be in the same order.
+- **References.** With a reward above 0% each customer has a link under **References**. When somebody registers with it within 30 days and pays a first order, the customer gets that part of it as credit, without tax. A full refund takes the credit back, as far as it is not used.
+
+### Usage graph
+
+The page of a hosting shows its disk and bandwidth for the last 30 or 90 days. dPanel only tells what is used now, so the graph starts on the day you install this version: cron writes the figures down every six hours, and so does opening the page. Virtual servers have no graph.
 
 ### Resellers
 

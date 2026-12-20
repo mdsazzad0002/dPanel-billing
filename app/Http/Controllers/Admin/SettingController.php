@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\Selling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +24,8 @@ class SettingController extends Controller
                 'support_email' => Setting::read('support_email'),
                 'support_phone' => Setting::read('support_phone'),
                 'primary_color' => Setting::read('primary_color'),
+                'one_per_type' => Selling::onePerType(),
+                'referral_percent' => Selling::referralPercent(),
             ],
         ]);
     }
@@ -36,11 +39,16 @@ class SettingController extends Controller
             'support_email' => ['nullable', 'email', 'max:255'],
             'support_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\-\s]+$/'],
             'primary_color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'one_per_type' => ['boolean'],
+            'referral_percent' => ['integer', 'min:0', 'max:50'],
             // No SVG: it can carry scripts.
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
             'remove_logo' => ['boolean'],
         ]);
         unset($data['logo'], $data['remove_logo']);
+        if (isset($data['one_per_type'])) {
+            $data['one_per_type'] = $data['one_per_type'] ? '1' : '0';
+        }
 
         $oldLogo = Setting::read('logo_path');
         $replaced = $request->hasFile('logo') || $request->boolean('remove_logo');

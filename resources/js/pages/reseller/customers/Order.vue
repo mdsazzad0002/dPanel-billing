@@ -23,6 +23,7 @@ const props = defineProps<{
         id: number;
         name: string;
         description: string | null;
+        type: string;
         prices: {
             cycle: string;
             retail: number;
@@ -34,6 +35,8 @@ const props = defineProps<{
     tax: { name: string | null; rate: number; step: number };
     /** Packages in one order. */
     most: number;
+    /** One package of each type; null when there is no such rule. */
+    held_types: string[] | null;
     needs_details: boolean;
 }>();
 
@@ -44,12 +47,16 @@ defineOptions({
 const control =
     'h-9 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-xs dark:bg-input/30';
 
+const isHeld = (plan: { type: string }) =>
+    props.held_types?.includes(plan.type) ?? false;
+const first = props.plans.find((plan) => !isHeld(plan));
+
 type Item = { plan: number; cycle: string; resale: string };
 const form = useForm({
     items: [
         {
-            plan: props.plans[0]?.id ?? 0,
-            cycle: props.plans[0]?.prices[0]?.cycle ?? 'monthly',
+            plan: first?.id ?? 0,
+            cycle: first?.prices[0]?.cycle ?? 'monthly',
             resale: '',
         },
     ] as Item[],
@@ -68,9 +75,26 @@ const fixCycle = (item: Item) => {
         item.cycle = planOf(item)?.prices[0]?.cycle ?? item.cycle;
     }
 };
-// Mostly the same again, so it starts as a copy.
-const add = () =>
-    form.items.push({ ...(form.items.at(-1) as Item), resale: '' });
+/** Cannot be chosen in this row. */
+const isTaken = (plan: { type: string }, item?: Item) =>
+    props.held_types !== null &&
+    (isHeld(plan) ||
+        form.items.some(
+            (other) => other !== item && planOf(other)?.type === plan.type,
+        ));
+const next = computed(() => props.plans.find((plan) => !isTaken(plan)));
+const add = () => {
+    const last = form.items.at(-1) as Item;
+    const plan = isTaken(planOf(last) ?? { type: '' })
+        ? next.value
+        : planOf(last);
+
+    if (plan) {
+        const item = { plan: plan.id, cycle: last.cycle, resale: '' };
+        fixCycle(item);
+        form.items.push(item);
+    }
+};
 const remove = (position: number) => {
     form.items.splice(position, 1);
     form.clearErrors();
@@ -145,6 +169,13 @@ const choose = (event: Event) =>
         >
             There are no hosting plans for sale now.
         </p>
+        <p
+            v-else-if="!first"
+            class="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground"
+        >
+            {{ customer.name }} has one package of every type already. Upgrade
+            one of them instead.
+        </p>
         <form
             v-else
             class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
@@ -198,6 +229,7 @@ const choose = (event: Event) =>
                                 v-for="plan in plans"
                                 :key="plan.id"
                                 :value="plan.id"
+                                :disabled="isTaken(plan, item)"
                             >
                                 {{ plan.name }}
                             </option>
@@ -255,13 +287,23 @@ const choose = (event: Event) =>
                     </div>
                 </fieldset>
                 <Button
-                    v-if="form.items.length < most"
+                    v-if="form.items.length < most && next"
                     type="button"
                     variant="outline"
                     class="justify-self-start"
                     @click="add"
                     ><Plus aria-hidden="true" /> Add another package</Button
                 >
+                <p
+                    v-if="held_types !== null"
+                    class="text-sm text-muted-foreground"
+                >
+                    One person can have one package of each type.
+                    <template v-if="held_types.length"
+                        >{{ customer.name }} has
+                        {{ held_types.join(', ') }} already.</template
+                    >
+                </p>
             </div>
 
             <aside

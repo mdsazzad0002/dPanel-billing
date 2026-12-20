@@ -14,6 +14,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Plan;
 use App\Models\Server;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -61,6 +62,7 @@ class CartTest extends DomainTestCase
 
     public function test_a_visitor_fills_a_cart_and_orders_after_logging_in(): void
     {
+        Setting::write(['one_per_type' => '0']);
         $this->post(route('cart.plan', $this->plan), ['cycle' => 'annually'])->assertRedirect();
         $this->post(route('cart.plan', $this->plan))->assertRedirect();
         $this->addDomain('example.com');
@@ -100,6 +102,7 @@ class CartTest extends DomainTestCase
 
     public function test_one_payment_starts_everything(): void
     {
+        Setting::write(['one_per_type' => '0']);
         $this->actingAs($this->client);
         $this->post(route('cart.plan', $this->plan));
         $this->post(route('cart.plan', $this->plan));
@@ -178,6 +181,7 @@ class CartTest extends DomainTestCase
 
     public function test_a_cart_has_a_limit(): void
     {
+        Setting::write(['one_per_type' => '0']);
         for ($count = 0; $count < 11; $count++) {
             $this->post(route('cart.plan', $this->plan));
         }

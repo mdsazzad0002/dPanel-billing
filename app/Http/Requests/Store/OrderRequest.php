@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 class OrderRequest extends FormRequest
 {
-    use BillingDetailsRules;
+    use BillingDetailsRules, ReadsGift;
 
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
@@ -24,6 +24,7 @@ class OrderRequest extends FormRequest
             'coupon' => ['nullable', 'string', 'max:40'],
             'total' => ['required', 'integer', 'min:0'],
             ...$this->billingRules(),
+            ...$this->giftRules(),
             ...($this->plan()?->isVps() ? [
                 'os' => ['required', 'string', Rule::in(array_keys($this->plan()->operatingSystems()))],
                 // A label of a host name: letters, digits and dashes.

@@ -17,6 +17,7 @@ use App\Services\Billing\Cart;
 use App\Services\Domains\RegistrarManager;
 use App\Support\Branding;
 use App\Support\Impersonation;
+use App\Support\Selling;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -62,6 +63,8 @@ class HandleInertiaRequests extends Middleware
             'store_categories' => fn () => $this->storeCategories(),
             'sells_domains' => fn () => app(RegistrarManager::class)->sellsDomains(),
             'cart_count' => fn () => $request->hasSession() ? app(Cart::class)->count() : 0,
+            // The menu shows the link for references only when it earns something.
+            'referral_percent' => Selling::referralPercent(),
             'brand' => Branding::current(),
             'auth' => [
                 'user' => $request->user(),

@@ -32,7 +32,7 @@ import {
     formatStorage,
 } from '@/lib/format';
 import { show as showInvoice } from '@/routes/invoices';
-import { index, login, upgrade } from '@/routes/services';
+import { index, login, show, upgrade } from '@/routes/services';
 import { index as dnsIndex } from '@/routes/services/dns';
 import type { InvoiceRow } from '@/types/billing';
 import type { PackageLimits } from '@/types/plan';
@@ -400,7 +400,21 @@ const tabs = computed(() =>
                     :state="vps_state"
                 />
 
-                <ServiceUsage :usage="usage" />
+                <ServiceUsage :usage="usage">
+                    <template v-if="upgrades.length" #action>
+                        <Button size="sm" variant="outline" as-child>
+                            <Link
+                                :href="
+                                    show(service.id, {
+                                        query: { tab: 'upgrade' },
+                                    })
+                                "
+                                ><ArrowUpCircle aria-hidden="true" /> More space
+                                and bandwidth</Link
+                            >
+                        </Button>
+                    </template>
+                </ServiceUsage>
 
                 <section
                     v-if="current.length && service.status !== 'terminated'"

@@ -18,11 +18,12 @@ use App\Notifications\InvoiceCreated;
 use App\Services\Domains\DomainName;
 use App\Services\Domains\DomainSearch;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** Makes one order, with one invoice, of one or more plans and domains. */
 class CartOrderer
 {
-    public function __construct(private readonly ServerPicker $servers, private readonly InvoiceMaker $invoices, private readonly DomainSearch $search) {}
+    public function __construct(private readonly ServerPicker $servers, private readonly InvoiceMaker $invoices, private readonly DomainSearch $search, private readonly HostingTypes $types) {}
 
     /**
      * What it all costs. A coupon is only for the hosting in it.
@@ -43,14 +44,20 @@ class CartOrderer
      * @param  list<string>  $nameservers  for the domains, cleaned and valid
      * @param  array<string, string>  $authCodes  for the transfers, by ID of the line
      * @param  User|null  $customer  who gets the hosting, when a reseller orders and pays
+     * @param  Gift|null  $gift  who gets the hosting, when a customer buys it for somebody else
      */
-    public function place(User $user, array $lines, Currency $currency, ?string $couponCode, int $expectedTotal, array $details, array $nameservers = [], array $authCodes = [], ?User $customer = null): Invoice
+    public function place(User $user, array $lines, Currency $currency, ?string $couponCode, int $expectedTotal, array $details, array $nameservers = [], array $authCodes = [], ?User $customer = null, ?Gift $gift = null): Invoice
     {
         $this->mustBeFree($lines);
 
-        $invoice = DB::transaction(function () use ($user, $lines, $currency, $couponCode, $expectedTotal, $details, $nameservers, $authCodes, $customer): Invoice {
+        $invoice = DB::transaction(function () use ($user, $lines, $currency, $couponCode, $expectedTotal, $details, $nameservers, $authCodes, $customer, $gift): Invoice {
             // One order at a time for each customer, and for each coupon.
             User::query()->lockForUpdate()->findOrFail($user->id);
+            if ($gift?->email === Str::lower($user->email)) {
+                throw new BillingException(__('This is your own email address. Order it for yourself, or give the address of the other person.'));
+            }
+            $owner = $gift === null ? $customer ?? $user : $gift->account();
+            $this->types->mustBeFree(array_values(array_filter(array_column($lines, 'plan'))), $owner, $gift?->email, $gift->name ?? $customer?->name);
             foreach ($lines as $line) {
                 if ($line->domain !== null) {
                     $this->mustNotBeOrdered($user, $line->domain->toString());
@@ -64,6 +71,8 @@ class CartOrderer
             $user->profile()->updateOrCreate([], $details);
             $order = $user->orders()->create([
                 'customer_id' => $customer?->id,
+                'gift_name' => $gift?->name,
+                'gift_email' => $gift?->email,
                 'coupon_id' => $coupon?->id,
                 'coupon_code' => $coupon?->code,
                 'status' => OrderStatus::Pending,
@@ -74,7 +83,7 @@ class CartOrderer
             $text = [];
             foreach ($lines as $line) {
                 array_push($text, ...match (true) {
-                    $line->plan !== null && $line->price !== null => $this->addHosting($order, $user, $customer, $line->plan, $line->price, $line),
+                    $line->plan !== null && $line->price !== null => $this->addHosting($order, $user, $gift === null ? $customer : $owner, $gift->name ?? $customer?->name, $line->plan, $line->price, $line),
                     $line->domain !== null => $this->addDomain($order, $line->domain, $line, $nameservers, $authCodes[$line->id] ?? null, ['name' => $user->name, 'email' => $user->email, ...$details]),
                     default => [],
                 });
@@ -88,7 +97,7 @@ class CartOrderer
     }
 
     /** @return list<array{description: string, amount: int}> */
-    private function addHosting(Order $order, User $user, ?User $customer, Plan $plan, PlanPrice $price, CartLine $line): array
+    private function addHosting(Order $order, User $user, ?User $customer, ?string $forName, Plan $plan, PlanPrice $price, CartLine $line): array
     {
         $order->items()->create([
             'plan_id' => $plan->id,
@@ -102,7 +111,7 @@ class CartOrderer
             'options' => $line->options === [] ? null : $line->options,
         ]);
         $months = $price->cycle->months();
-        $lines = [['description' => "{$plan->name}, {$months} ".($months === 1 ? 'month' : 'months').($customer === null ? '' : ", for {$customer->name}"), 'amount' => $price->amount]];
+        $lines = [['description' => "{$plan->name}, {$months} ".($months === 1 ? 'month' : 'months').($forName === null ? '' : ", for {$forName}"), 'amount' => $price->amount]];
         if ($price->setup_fee > 0) {
             $lines[] = ['description' => "Setup of {$plan->name}", 'amount' => $price->setup_fee];
         }

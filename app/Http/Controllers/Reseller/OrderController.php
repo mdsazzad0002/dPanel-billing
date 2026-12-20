@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Reseller;
 
 use App\Enums\BillingCycle;
 use App\Enums\Currency;
+use App\Enums\PlanCategory;
 use App\Http\Controllers\Controller;
 use App\Models\ClientProfile;
 use App\Models\Plan;
@@ -12,10 +13,12 @@ use App\Services\Billing\BillingException;
 use App\Services\Billing\CartLine;
 use App\Services\Billing\CartOrderer;
 use App\Services\Billing\CreditLedger;
+use App\Services\Billing\HostingTypes;
 use App\Services\Billing\PaymentRecorder;
 use App\Services\Billing\Quote;
 use App\Support\Currencies;
 use App\Support\Money;
+use App\Support\Selling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,7 +32,7 @@ class OrderController extends Controller
     /** Packages in one order. */
     private const MOST = 10;
 
-    public function create(Request $request, int $customer, CreditLedger $credits): Response
+    public function create(Request $request, int $customer, CreditLedger $credits, HostingTypes $types): Response
     {
         $reseller = $request->user();
         $customer = $reseller->customers()->findOrFail($customer);
@@ -43,6 +46,7 @@ class OrderController extends Controller
             'credit' => $credits->balance($reseller, $currency),
             'plans' => Plan::forResellers()->map(fn (Plan $plan) => [
                 ...$plan->only(['id', 'name', 'description']),
+                'type' => $plan->category->label(),
                 'prices' => $plan->pricesIn($currency)->map(function (PlanPrice $price) use ($reseller): array {
                     $own = $price->forReseller($reseller);
 
@@ -52,6 +56,8 @@ class OrderController extends Controller
             // The page adds up the packages; `place` checks the total.
             'tax' => ['name' => $tax->taxName, 'rate' => $tax->taxRate, 'step' => $currency->step()],
             'most' => self::MOST,
+            // They can have one package of each of these types.
+            'held_types' => Selling::onePerType() ? array_map(fn (PlanCategory $type) => $type->label(), $types->heldBy($customer)) : null,
             // An invoice needs them, and the tax depends on the country.
             'needs_details' => $reseller->profile === null,
         ]);

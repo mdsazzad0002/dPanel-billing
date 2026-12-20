@@ -12,7 +12,18 @@ export type UsageRow = {
 export type AccountUsage = { resources: UsageRow[]; sampled_at: string | null };
 
 /** Deferred: undefined while it loads. `account` is null when dPanel gave no answer. */
-export type ServiceUsage = { account: AccountUsage | null };
+export type ServiceUsage = {
+    account: AccountUsage | null;
+    history: UsageDay[];
+};
+
+/** In MB. */
+export type UsageDay = {
+    day: string;
+    disk: number | null;
+    /** Since the first of the month. */
+    bandwidth: number | null;
+};
 
 export type ServerUsage = {
     error: string | null;

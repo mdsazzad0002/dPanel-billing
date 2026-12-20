@@ -9,6 +9,7 @@ use App\Jobs\FulfilOrderItem;
 use App\Models\GatewaySetting;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Notifications\PaymentNeedsAttention;
 use App\Notifications\PaymentReceived;
 use App\Services\Billing\PaymentRecorder;
@@ -240,6 +241,7 @@ class PaymentTest extends BillingTestCase
 
     public function test_a_manual_payment_can_be_approved_by_itself(): void
     {
+        Setting::write(['one_per_type' => '0']);
         $this->actingAs($this->admin)->put(route('admin.billing.gateway', 'manual'), [
             'is_enabled' => '1', 'currencies' => ['BDT'], 'config' => ['instructions' => 'Send it to 017', 'auto_approve' => '1'],
         ])->assertSessionHasNoErrors();

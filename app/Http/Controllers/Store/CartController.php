@@ -16,6 +16,7 @@ use App\Services\Billing\BillingException;
 use App\Services\Billing\Cart;
 use App\Services\Billing\CartLine;
 use App\Services\Billing\CartOrderer;
+use App\Services\Billing\HostingTypes;
 use App\Services\Billing\Quote;
 use App\Services\Domains\DomainName;
 use App\Services\Domains\Nameservers;
@@ -91,7 +92,7 @@ class CartController extends Controller
         return back();
     }
 
-    public function checkout(Request $request): Response|RedirectResponse
+    public function checkout(Request $request, HostingTypes $types): Response|RedirectResponse
     {
         $currency = Currencies::choose($request);
         $lines = $this->cart->lines($currency);
@@ -117,6 +118,7 @@ class CartController extends Controller
             'coupon' => $coupon?->code,
             'coupon_error' => $problem === null ? null : __($problem),
             'has_hosting' => $hasHosting,
+            'held_type' => $types->heldIn(array_values(array_filter(array_column($lines, 'plan'))), $request->user()),
             'quote' => $this->quote(CartOrderer::quote($lines, $currency, $this->country($request), $coupon)),
             'nameservers' => Nameservers::areValid($nameservers) ? $nameservers : [],
             'profile' => $request->user()->profile?->only(ClientProfile::FIELDS),
@@ -141,6 +143,7 @@ class CartController extends Controller
                 $request->details(),
                 $request->validated('nameservers', []),
                 $request->authCodes(),
+                gift: $request->gift(),
             );
         } catch (BillingException $e) {
             throw ValidationException::withMessages(['order' => $e->getMessage()]);

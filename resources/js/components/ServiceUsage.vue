@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Deferred } from '@inertiajs/vue3';
+import UsageHistory from '@/components/UsageHistory.vue';
 import UsageMeter from '@/components/UsageMeter.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/lib/format';
@@ -14,7 +15,10 @@ defineProps<{ usage?: ServiceUsage | null }>();
         v-if="usage !== null"
         class="rounded-2xl border bg-card p-4 shadow-sm sm:p-6"
     >
-        <h2 class="mb-4 font-medium">Used now</h2>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-medium">Used now</h2>
+            <slot name="action" />
+        </div>
         <Deferred data="usage">
             <template #fallback><Skeleton class="h-24 w-full" /></template>
             <p v-if="!usage?.account" class="text-sm text-muted-foreground">
@@ -35,6 +39,11 @@ defineProps<{ usage?: ServiceUsage | null }>();
                     Last measured {{ formatDateTime(usage.account.sampled_at) }}
                 </p>
             </template>
+            <UsageHistory
+                v-if="usage"
+                :days="usage.history"
+                :resources="usage.account?.resources ?? []"
+            />
         </Deferred>
     </section>
 </template>

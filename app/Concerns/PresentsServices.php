@@ -6,6 +6,7 @@ use App\Enums\ServiceStatus;
 use App\Models\Service;
 use App\Services\Provisioning\DpanelClient;
 use App\Services\Provisioning\ProvisioningException;
+use App\Services\Provisioning\UsageHistory;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 
@@ -57,12 +58,18 @@ trait PresentsServices
         }
 
         return Inertia::defer(function () use ($server, $service): array {
+            $history = app(UsageHistory::class);
             try {
-                return ['account' => (new DpanelClient($server))->usage([$service->external_id])[$service->external_id] ?? null];
+                $account = (new DpanelClient($server))->usage([$service->external_id])[$service->external_id] ?? null;
+                if ($account !== null) {
+                    $history->remember($service, $account);
+                }
             } catch (ProvisioningException) {
                 // The server page and the monitor report a server that is down.
-                return ['account' => null];
+                $account = null;
             }
+
+            return ['account' => $account, 'history' => $history->of($service)];
         });
     }
 }

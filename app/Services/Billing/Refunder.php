@@ -115,6 +115,7 @@ class Refunder
         $isWaiting = Refund::query()->where('status', RefundStatus::Pending)->whereHas('payment', fn ($query) => $query->where('invoice_id', $invoice->id))->exists();
         if ($invoice->status === InvoiceStatus::Paid && ! $isWaiting && $invoice->paidAmount() === 0) {
             $invoice->update(['status' => InvoiceStatus::Refunded]);
+            app(Referrals::class)->refunded($invoice, $this->credits);
         }
         $invoice->user->notify(new PaymentRefunded($invoice, $refund));
     }

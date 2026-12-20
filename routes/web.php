@@ -5,6 +5,7 @@ use App\Http\Controllers\Client\DnsController;
 use App\Http\Controllers\Client\DomainController;
 use App\Http\Controllers\Client\InvoiceController;
 use App\Http\Controllers\Client\OrderController;
+use App\Http\Controllers\Client\ReferralController;
 use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\ServiceController;
 use App\Http\Controllers\Client\TicketController;
@@ -38,6 +39,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('order/{plan}', [CheckoutController::class, 'show'])->middleware('throttle:60,1')->name('checkout.show');
     Route::post('order/{plan}', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+
+    Route::get('references', ReferralController::class)->name('references');
 
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');

@@ -9,6 +9,7 @@ use App\Models\Plan;
 use App\Models\Tld;
 use App\Services\Domains\DomainName;
 use App\Services\Domains\RegistrarManager;
+use App\Support\Selling;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -36,6 +37,10 @@ class Cart
 
     public function addPlan(Plan $plan, ?BillingCycle $cycle): void
     {
+        $same = Selling::onePerType() ? Plan::query()->whereKey(array_column($this->items(), 'plan'))->where('category', $plan->category)->value('name') : null;
+        if ($same !== null) {
+            throw new BillingException(__('One person can have one package of :type, and :plan is in your cart already. Take it out to choose another.', ['type' => $plan->category->label(), 'plan' => $same]));
+        }
         $this->add('h'.Str::lower(Str::random(7)), ['plan' => $plan->id, 'title' => $plan->name, ...($cycle === null ? [] : ['cycle' => $cycle->value])]);
     }
 

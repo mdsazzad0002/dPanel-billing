@@ -3,6 +3,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Cpu, Disc3, HardDrive, MemoryStick } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import BillingFields from '@/components/BillingFields.vue';
+import GiftFields from '@/components/GiftFields.vue';
 import InputError from '@/components/InputError.vue';
 import OrderSteps from '@/components/OrderSteps.vue';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,8 @@ const props = defineProps<{
     };
     profile: Record<string, string | null> | null;
     countries: string[];
+    /** The customer has one of this type already. */
+    held_type: string | null;
 }>();
 
 const page = usePage();
@@ -223,6 +226,8 @@ function reload(changes: {
                         <InputError :message="errors.hostname" />
                     </div>
                 </fieldset>
+
+                <GiftFields :errors="errors" :held-type="held_type" />
 
                 <fieldset
                     class="rounded-2xl border bg-card p-5 shadow-sm sm:p-6"

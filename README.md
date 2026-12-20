@@ -135,7 +135,7 @@ dPanel allows one account for each email. When a customer buys more hosting on t
 
 1. Open a customer under **All customers**, enter a discount in the **Reseller** card and choose **Make reseller**.
 2. The customer now has a **Reseller** part in the menu. There they add their own customers, who get an email to choose a password.
-3. The reseller orders hosting for a customer at the shop price less the discount. The invoice and the renewals go to the reseller. With enough credit it is paid at once; you add credit on the customer page.
+3. The reseller orders hosting for a customer, up to ten packages at once, at the shop price less the discount. The invoice and the renewals go to the reseller. With enough credit it is paid at once; you add credit on the customer page.
 4. The reseller can open the control panel of the hosting, set a selling price, upgrade, suspend and close it.
 
 The customer logs in to their own account, sees the hosting and the selling price, and never what the reseller pays. They pay the reseller, not you. When the reseller does not pay a renewal, the hosting is suspended like any other.

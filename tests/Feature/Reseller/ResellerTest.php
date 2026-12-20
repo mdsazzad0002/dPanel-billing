@@ -52,8 +52,17 @@ class ResellerTest extends BillingTestCase
     private function sell(array $changes = [], ?User $customer = null): TestResponse
     {
         return $this->actingAs($this->reseller)->post(route('reseller.orders.store', $customer ?? $this->customer), $changes + [
-            'plan' => $this->plan->id, 'cycle' => 'monthly', 'currency' => 'BDT', 'total' => 75000, 'resale' => '900',
+            'currency' => 'BDT', 'total' => 75000, 'items' => [$this->item()],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    private function item(array $changes = []): array
+    {
+        return $changes + ['plan' => $this->plan->id, 'cycle' => 'monthly', 'resale' => '900'];
     }
 
     private function credit(int $amount): void
@@ -134,7 +143,8 @@ class ResellerTest extends BillingTestCase
     public function test_an_order_is_for_the_customer_and_the_bill_for_the_reseller(): void
     {
         $this->sell(['total' => 100000])->assertSessionHasErrors('order');
-        $this->sell(['resale' => '9.999'])->assertSessionHasErrors('resale');
+        $this->sell(['items' => [$this->item(['resale' => '9.999'])]])->assertSessionHasErrors('items.0.resale');
+        $this->sell(['items' => []])->assertSessionHasErrors('items');
         $this->sell(customer: $this->client)->assertNotFound();
 
         $this->sell()->assertSessionHasNoErrors();
@@ -162,6 +172,26 @@ class ResellerTest extends BillingTestCase
         $this->get(route('reseller.services.index', ['search' => 'Nila']))->assertInertia(fn (Assert $page) => $page->has('services.data', 1));
         $this->get(route('reseller.services.index', ['search' => 'Nobody']))->assertInertia(fn (Assert $page) => $page->has('services.data', 0));
         $this->get(route('orders.show', Invoice::query()->sole()->order_id))->assertOk();
+    }
+
+    public function test_one_customer_gets_several_packages_in_one_order(): void
+    {
+        $big = $this->biggerPlan();
+        // 750 twice and 1500.
+        $this->credit(300000);
+        $this->sell(['items' => array_fill(0, 11, $this->item())])->assertSessionHasErrors('items');
+        $this->sell(['total' => 300000, 'items' => [$this->item(), $this->item(['resale' => null]), $this->item(['plan' => $big->id, 'resale' => '2000'])]])->assertSessionHasNoErrors();
+
+        $this->assertSame(InvoiceStatus::Paid, Invoice::query()->sole()->status);
+        foreach (OrderItem::query()->get() as $item) {
+            app()->call([new FulfilOrderItem($item), 'handle']);
+        }
+        $services = Service::query()->orderBy('id')->get();
+        $this->assertSame([[$this->customer->id, 90000], [$this->customer->id, null], [$this->customer->id, 200000]], $services->map(fn (Service $service) => [$service->user_id, $service->resale_amount])->all());
+        $this->assertTrue($services->every(fn (Service $service) => $service->status === ServiceStatus::Active));
+        // dPanel allows each email once.
+        $this->assertCount(3, $services->map->panelEmail()->unique());
+        $this->get(route('reseller.customers.show', $this->customer))->assertInertia(fn (Assert $page) => $page->has('services', 3));
     }
 
     public function test_billing_details_are_needed_first(): void

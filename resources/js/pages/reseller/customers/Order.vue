@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Plus, Trash2 } from '@lucide/vue';
+import { computed } from 'vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -27,12 +28,12 @@ const props = defineProps<{
             retail: number;
             amount: number;
             setup_fee: number;
-            tax_name: string | null;
-            tax: number;
-            /** To pay now, with setup and tax. */
-            total: number;
         }[];
     }[];
+    /** `rate` is in hundredths of a percent; `step` is what the currency is rounded to. */
+    tax: { name: string | null; rate: number; step: number };
+    /** Packages in one order. */
+    most: number;
     needs_details: boolean;
 }>();
 
@@ -40,24 +41,65 @@ defineOptions({
     layout: { breadcrumbs: [{ title: 'My customers', href: index() }] },
 });
 
-const page = usePage();
 const control =
     'h-9 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-xs dark:bg-input/30';
-const planId = ref(props.plans[0]?.id);
-const cycle = ref(props.plans[0]?.prices[0]?.cycle ?? 'monthly');
 
-const plan = computed(() =>
-    props.plans.find((item) => item.id === planId.value),
-);
-const price = computed(() =>
-    plan.value?.prices.find((item) => item.cycle === cycle.value),
-);
-// Not every plan has every cycle.
-watch(plan, (chosen) => {
-    if (chosen?.prices.length && !price.value) {
-        cycle.value = chosen.prices[0].cycle;
-    }
+type Item = { plan: number; cycle: string; resale: string };
+const form = useForm({
+    items: [
+        {
+            plan: props.plans[0]?.id ?? 0,
+            cycle: props.plans[0]?.prices[0]?.cycle ?? 'monthly',
+            resale: '',
+        },
+    ] as Item[],
 });
+const errors = computed(
+    () => form.errors as Record<string, string | undefined>,
+);
+
+const planOf = (item: Item) =>
+    props.plans.find((plan) => plan.id === item.plan);
+const priceOf = (item: Item) =>
+    planOf(item)?.prices.find((price) => price.cycle === item.cycle);
+// Not every plan has every cycle.
+const fixCycle = (item: Item) => {
+    if (!priceOf(item)) {
+        item.cycle = planOf(item)?.prices[0]?.cycle ?? item.cycle;
+    }
+};
+// Mostly the same again, so it starts as a copy.
+const add = () =>
+    form.items.push({ ...(form.items.at(-1) as Item), resale: '' });
+const remove = (position: number) => {
+    form.items.splice(position, 1);
+    form.clearErrors();
+};
+
+const isComplete = computed(() => form.items.every((item) => priceOf(item)));
+/** As `Quote` on the server, which refuses another total. */
+const sum = computed(() => {
+    const subtotal = form.items.reduce((total, item) => {
+        const price = priceOf(item);
+
+        return total + (price ? price.amount + price.setup_fee : 0);
+    }, 0);
+    const { rate, step } = props.tax;
+    const tax =
+        Math.round(Math.floor((subtotal * rate + 5000) / 10000) / step) * step;
+
+    return { tax, total: subtotal + tax };
+});
+const isCovered = computed(() => props.credit >= sum.value.total);
+
+const submit = () =>
+    form
+        .transform((data) => ({
+            ...data,
+            currency: props.currency,
+            total: sum.value.total,
+        }))
+        .post(store.url(props.customer.id), { preserveScroll: true });
 
 const choose = (event: Event) =>
     router.get(
@@ -65,7 +107,13 @@ const choose = (event: Event) =>
             query: { currency: (event.target as HTMLSelectElement).value },
         }),
         {},
-        { preserveScroll: true, preserveState: true, replace: true },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+            // The plans can have other cycles in it.
+            onSuccess: () => form.items.forEach(fixCycle),
+        },
     );
 </script>
 
@@ -97,16 +145,13 @@ const choose = (event: Event) =>
         >
             There are no hosting plans for sale now.
         </p>
-        <Form
+        <form
             v-else
-            v-bind="store.form(customer.id)"
             class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
-            v-slot="{ errors, processing }"
+            @submit.prevent="submit"
         >
-            <div
-                class="grid gap-5 rounded-2xl border bg-card p-4 text-sm shadow-sm sm:p-6"
-            >
-                <div v-if="currencies.length > 1" class="grid gap-2">
+            <div class="grid gap-4">
+                <div v-if="currencies.length > 1" class="grid gap-2 text-sm">
                     <Label for="currency">Currency</Label>
                     <select
                         id="currency"
@@ -119,105 +164,161 @@ const choose = (event: Event) =>
                         </option>
                     </select>
                 </div>
-                <input type="hidden" name="currency" :value="currency" />
-                <input type="hidden" name="total" :value="price?.total" />
-                <div class="grid gap-2">
-                    <Label for="plan">Plan</Label>
-                    <select
-                        id="plan"
-                        v-model="planId"
-                        name="plan"
-                        :class="control"
+                <fieldset
+                    v-for="(item, position) in form.items"
+                    :key="position"
+                    class="grid gap-4 rounded-2xl border bg-card p-4 text-sm shadow-sm sm:grid-cols-2 sm:p-6"
+                >
+                    <legend class="sr-only">Package {{ position + 1 }}</legend>
+                    <div
+                        v-if="form.items.length > 1"
+                        class="flex items-center justify-between gap-4 sm:col-span-2"
                     >
-                        <option
-                            v-for="item in plans"
-                            :key="item.id"
-                            :value="item.id"
+                        <span class="font-medium" aria-hidden="true"
+                            >Package {{ position + 1 }}</span
                         >
-                            {{ item.name }}
-                        </option>
-                    </select>
-                    <p v-if="plan?.description" class="text-muted-foreground">
-                        {{ plan.description }}
-                    </p>
-                    <InputError :message="errors.plan" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="cycle">Billing cycle</Label>
-                    <select
-                        id="cycle"
-                        v-model="cycle"
-                        name="cycle"
-                        :class="control"
-                    >
-                        <option
-                            v-for="item in plan?.prices"
-                            :key="item.cycle"
-                            :value="item.cycle"
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            :aria-label="`Remove package ${position + 1}`"
+                            @click="remove(position)"
+                            ><Trash2 aria-hidden="true" /> Remove</Button
                         >
-                            {{ cycleLabels[item.cycle] }},
-                            {{ formatMoney(item.amount, currency) }}
-                        </option>
-                    </select>
-                    <InputError :message="errors.cycle" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="resale"
-                        >Your selling price in {{ currency }} (optional)</Label
-                    >
-                    <Input
-                        id="resale"
-                        name="resale"
-                        inputmode="decimal"
-                        autocomplete="off"
-                    />
-                    <p class="text-muted-foreground">
-                        Each cycle. {{ customer.name }} sees this price, never
-                        what you pay<template v-if="price"
-                            >. The shop asks
-                            {{ formatMoney(price.retail, currency) }}</template
-                        >.
-                    </p>
-                    <InputError :message="errors.resale" />
-                </div>
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label :for="`plan-${position}`">Plan</Label>
+                        <select
+                            :id="`plan-${position}`"
+                            v-model="item.plan"
+                            :class="control"
+                            @change="fixCycle(item)"
+                        >
+                            <option
+                                v-for="plan in plans"
+                                :key="plan.id"
+                                :value="plan.id"
+                            >
+                                {{ plan.name }}
+                            </option>
+                        </select>
+                        <InputError
+                            :message="errors[`items.${position}.plan`]"
+                        />
+                    </div>
+                    <div class="grid content-start gap-2">
+                        <Label :for="`cycle-${position}`">Billing cycle</Label>
+                        <select
+                            :id="`cycle-${position}`"
+                            v-model="item.cycle"
+                            :class="control"
+                        >
+                            <option
+                                v-for="price in planOf(item)?.prices"
+                                :key="price.cycle"
+                                :value="price.cycle"
+                            >
+                                {{ cycleLabels[price.cycle] }},
+                                {{ formatMoney(price.amount, currency) }}
+                            </option>
+                        </select>
+                        <InputError
+                            :message="errors[`items.${position}.cycle`]"
+                        />
+                    </div>
+                    <div class="grid gap-2 sm:col-span-2">
+                        <Label :for="`resale-${position}`"
+                            >Your selling price in
+                            {{ currency }} (optional)</Label
+                        >
+                        <Input
+                            :id="`resale-${position}`"
+                            v-model="item.resale"
+                            inputmode="decimal"
+                            autocomplete="off"
+                        />
+                        <p class="text-muted-foreground">
+                            Each cycle. {{ customer.name }} sees this price,
+                            never what you pay<template v-if="priceOf(item)"
+                                >. The shop asks
+                                {{
+                                    formatMoney(
+                                        priceOf(item)?.retail ?? 0,
+                                        currency,
+                                    )
+                                }}</template
+                            >.
+                        </p>
+                        <InputError
+                            :message="errors[`items.${position}.resale`]"
+                        />
+                    </div>
+                </fieldset>
+                <Button
+                    v-if="form.items.length < most"
+                    type="button"
+                    variant="outline"
+                    class="justify-self-start"
+                    @click="add"
+                    ><Plus aria-hidden="true" /> Add another package</Button
+                >
             </div>
 
             <aside
                 class="rounded-2xl border bg-card p-4 text-sm shadow-sm sm:p-6"
             >
                 <h2 class="mb-4 font-medium">You pay</h2>
-                <dl v-if="price" class="space-y-2 tabular-nums">
-                    <div class="flex justify-between gap-4">
-                        <dt class="text-muted-foreground">
-                            {{ plan?.name }}, {{ cycleLabels[price.cycle] }}
-                        </dt>
-                        <dd>{{ formatMoney(price.amount, currency) }}</dd>
-                    </div>
-                    <div
-                        v-if="price.setup_fee"
-                        class="flex justify-between gap-4"
+                <dl class="space-y-2 tabular-nums">
+                    <template
+                        v-for="(item, position) in form.items"
+                        :key="position"
                     >
-                        <dt class="text-muted-foreground">Setup, once</dt>
-                        <dd>{{ formatMoney(price.setup_fee, currency) }}</dd>
-                    </div>
-                    <div v-if="price.tax" class="flex justify-between gap-4">
-                        <dt class="text-muted-foreground">
-                            {{ price.tax_name }}
-                        </dt>
-                        <dd>{{ formatMoney(price.tax, currency) }}</dd>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-muted-foreground">
+                                {{ planOf(item)?.name }},
+                                {{ cycleLabels[item.cycle] }}
+                            </dt>
+                            <dd>
+                                {{
+                                    formatMoney(
+                                        priceOf(item)?.amount ?? 0,
+                                        currency,
+                                    )
+                                }}
+                            </dd>
+                        </div>
+                        <div
+                            v-if="priceOf(item)?.setup_fee"
+                            class="flex justify-between gap-4"
+                        >
+                            <dt class="text-muted-foreground">Setup, once</dt>
+                            <dd>
+                                {{
+                                    formatMoney(
+                                        priceOf(item)?.setup_fee ?? 0,
+                                        currency,
+                                    )
+                                }}
+                            </dd>
+                        </div>
+                    </template>
+                    <div v-if="sum.tax" class="flex justify-between gap-4">
+                        <dt class="text-muted-foreground">{{ tax.name }}</dt>
+                        <dd>{{ formatMoney(sum.tax, currency) }}</dd>
                     </div>
                     <div
                         class="flex justify-between gap-4 border-t pt-3 text-base font-semibold"
                     >
                         <dt>Total</dt>
-                        <dd>{{ formatMoney(price.total, currency) }}</dd>
+                        <dd>{{ formatMoney(sum.total, currency) }}</dd>
                     </div>
                 </dl>
                 <InputError
                     class="mt-3"
                     role="alert"
                     :message="
-                        page.props.errors.order ??
+                        errors.order ??
+                        errors.items ??
                         errors.total ??
                         errors.currency
                     "
@@ -225,11 +326,11 @@ const choose = (event: Event) =>
                 <Button
                     type="submit"
                     class="mt-5 w-full"
-                    :disabled="processing || !price"
+                    :disabled="form.processing || !isComplete"
                 >
-                    <Spinner v-if="processing" />
+                    <Spinner v-if="form.processing" />
                     {{
-                        price && credit >= price.total
+                        isCovered
                             ? 'Order and pay from credit'
                             : 'Order and pay'
                     }}
@@ -237,12 +338,12 @@ const choose = (event: Event) =>
                 <p class="mt-3 text-muted-foreground">
                     Your credit: {{ formatMoney(credit, currency) }}.
                     {{
-                        price && credit >= price.total
+                        isCovered
                             ? 'The hosting is set up at once.'
                             : 'You get an invoice; the hosting is set up when it is paid.'
                     }}
                 </p>
             </aside>
-        </Form>
+        </form>
     </div>
 </template>

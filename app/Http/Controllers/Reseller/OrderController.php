@@ -26,11 +26,15 @@ use Inertia\Response;
 /** Hosting for a customer. The reseller pays, with credit when there is enough. */
 class OrderController extends Controller
 {
+    /** Packages in one order. */
+    private const MOST = 10;
+
     public function create(Request $request, int $customer, CreditLedger $credits): Response
     {
         $reseller = $request->user();
         $customer = $reseller->customers()->findOrFail($customer);
         $currency = Currencies::choose($request);
+        $tax = Quote::of(0, $currency, $reseller->profile?->country);
 
         return Inertia::render('reseller/customers/Order', [
             'customer' => $customer->only(['id', 'name', 'email']),
@@ -41,14 +45,13 @@ class OrderController extends Controller
                 ...$plan->only(['id', 'name', 'description']),
                 'prices' => $plan->pricesIn($currency)->map(function (PlanPrice $price) use ($reseller): array {
                     $own = $price->forReseller($reseller);
-                    $quote = Quote::for($own, $reseller->profile?->country);
 
-                    return [
-                        'cycle' => $price->cycle, 'retail' => $price->amount, 'amount' => $own->amount, 'setup_fee' => $own->setup_fee,
-                        'tax_name' => $quote->taxName, 'tax' => $quote->tax, 'total' => $quote->total,
-                    ];
+                    return ['cycle' => $price->cycle, 'retail' => $price->amount, 'amount' => $own->amount, 'setup_fee' => $own->setup_fee];
                 }),
             ])->values(),
+            // The page adds up the packages; `place` checks the total.
+            'tax' => ['name' => $tax->taxName, 'rate' => $tax->taxRate, 'step' => $currency->step()],
+            'most' => self::MOST,
             // An invoice needs them, and the tax depends on the country.
             'needs_details' => $reseller->profile === null,
         ]);
@@ -60,23 +63,28 @@ class OrderController extends Controller
         $customer = $reseller->customers()->findOrFail($customer);
         $currency = Currency::from($request->validate(['currency' => ['required', Rule::in(array_column(Currencies::all(), 'value'))]])['currency']);
         $data = $request->validate([
-            'plan' => ['required', 'integer'],
-            'cycle' => ['required', Rule::enum(BillingCycle::class)],
             'total' => ['required', 'integer', 'min:0'],
-            'resale' => ['nullable', 'string', 'regex:'.$currency->pattern()],
-        ], attributes: ['resale' => __('selling price')]);
+            'items' => ['required', 'array', 'list', 'max:'.self::MOST],
+            'items.*.plan' => ['required', 'integer'],
+            'items.*.cycle' => ['required', Rule::enum(BillingCycle::class)],
+            'items.*.resale' => ['nullable', 'string', 'regex:'.$currency->pattern()],
+        ], attributes: ['items.*.plan' => __('plan'), 'items.*.cycle' => __('billing cycle'), 'items.*.resale' => __('selling price')]);
         if ($reseller->profile === null) {
             throw ValidationException::withMessages(['order' => __('Fill in your billing details first.')]);
         }
 
         try {
-            $plan = Plan::forResellers()->find((int) $data['plan']);
-            $price = $plan?->priceIn($currency, BillingCycle::from($data['cycle']))?->forReseller($reseller);
-            if ($plan === null || $price === null) {
-                throw new BillingException(__('This plan is no longer sold that way. Choose again.'));
+            $plans = Plan::forResellers();
+            $lines = [];
+            foreach ($data['items'] as $item) {
+                $plan = $plans->find((int) $item['plan']);
+                $price = $plan?->priceIn($currency, BillingCycle::from($item['cycle']))?->forReseller($reseller);
+                if ($plan === null || $price === null) {
+                    throw new BillingException(__('This plan is no longer sold that way. Choose again.'));
+                }
+                $lines[] = CartLine::hosting($plan, $price, resaleAmount: isset($item['resale']) ? Money::toMinor($item['resale']) : null);
             }
-            $line = CartLine::hosting($plan, $price, resaleAmount: isset($data['resale']) ? Money::toMinor($data['resale']) : null);
-            $invoice = $orders->place($reseller, [$line], $currency, null, (int) $data['total'], $reseller->profile->only(ClientProfile::FIELDS), customer: $customer);
+            $invoice = $orders->place($reseller, $lines, $currency, null, (int) $data['total'], $reseller->profile->only(ClientProfile::FIELDS), customer: $customer);
         } catch (BillingException $e) {
             throw ValidationException::withMessages(['order' => $e->getMessage()]);
         }

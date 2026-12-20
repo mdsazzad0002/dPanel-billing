@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsReseller;
 use App\Http\Middleware\EnsureUserIsStaff;
 use App\Http\Middleware\EnsureUserIsVerified;
 use App\Http\Middleware\GuardImpersonation;
@@ -22,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        $middleware->alias(['staff' => EnsureUserIsStaff::class, 'verified' => EnsureUserIsVerified::class]);
+        $middleware->alias(['staff' => EnsureUserIsStaff::class, 'reseller' => EnsureUserIsReseller::class, 'verified' => EnsureUserIsVerified::class]);
 
         $middleware->web(append: [
             GuardImpersonation::class,

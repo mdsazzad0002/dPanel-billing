@@ -42,12 +42,13 @@ class CartOrderer
      * @param  array<string, string|null>  $details  billing details; also the owner of the domains
      * @param  list<string>  $nameservers  for the domains, cleaned and valid
      * @param  array<string, string>  $authCodes  for the transfers, by ID of the line
+     * @param  User|null  $customer  who gets the hosting, when a reseller orders and pays
      */
-    public function place(User $user, array $lines, Currency $currency, ?string $couponCode, int $expectedTotal, array $details, array $nameservers = [], array $authCodes = []): Invoice
+    public function place(User $user, array $lines, Currency $currency, ?string $couponCode, int $expectedTotal, array $details, array $nameservers = [], array $authCodes = [], ?User $customer = null): Invoice
     {
         $this->mustBeFree($lines);
 
-        $invoice = DB::transaction(function () use ($user, $lines, $currency, $couponCode, $expectedTotal, $details, $nameservers, $authCodes): Invoice {
+        $invoice = DB::transaction(function () use ($user, $lines, $currency, $couponCode, $expectedTotal, $details, $nameservers, $authCodes, $customer): Invoice {
             // One order at a time for each customer, and for each coupon.
             User::query()->lockForUpdate()->findOrFail($user->id);
             foreach ($lines as $line) {
@@ -62,6 +63,7 @@ class CartOrderer
             }
             $user->profile()->updateOrCreate([], $details);
             $order = $user->orders()->create([
+                'customer_id' => $customer?->id,
                 'coupon_id' => $coupon?->id,
                 'coupon_code' => $coupon?->code,
                 'status' => OrderStatus::Pending,
@@ -72,7 +74,7 @@ class CartOrderer
             $text = [];
             foreach ($lines as $line) {
                 array_push($text, ...match (true) {
-                    $line->plan !== null && $line->price !== null => $this->addHosting($order, $user, $line->plan, $line->price, $line->options),
+                    $line->plan !== null && $line->price !== null => $this->addHosting($order, $user, $customer, $line->plan, $line->price, $line),
                     $line->domain !== null => $this->addDomain($order, $line->domain, $line, $nameservers, $authCodes[$line->id] ?? null, ['name' => $user->name, 'email' => $user->email, ...$details]),
                     default => [],
                 });
@@ -85,24 +87,22 @@ class CartOrderer
         return $invoice;
     }
 
-    /**
-     * @param  array{os?: string, hostname?: string}  $options
-     * @return list<array{description: string, amount: int}>
-     */
-    private function addHosting(Order $order, User $user, Plan $plan, PlanPrice $price, array $options): array
+    /** @return list<array{description: string, amount: int}> */
+    private function addHosting(Order $order, User $user, ?User $customer, Plan $plan, PlanPrice $price, CartLine $line): array
     {
         $order->items()->create([
             'plan_id' => $plan->id,
-            'server_id' => $this->servers->pick($plan, $user)->id,
+            'server_id' => $this->servers->pick($plan, $user, $customer)->id,
             'plan_name' => $plan->name,
             'package_slug' => $plan->package_slug,
             'cycle' => $price->cycle,
             'amount' => $price->amount,
+            'resale_amount' => $line->resaleAmount,
             'setup_fee' => $price->setup_fee,
-            'options' => $options === [] ? null : $options,
+            'options' => $line->options === [] ? null : $line->options,
         ]);
         $months = $price->cycle->months();
-        $lines = [['description' => "{$plan->name}, {$months} ".($months === 1 ? 'month' : 'months'), 'amount' => $price->amount]];
+        $lines = [['description' => "{$plan->name}, {$months} ".($months === 1 ? 'month' : 'months').($customer === null ? '' : ", for {$customer->name}"), 'amount' => $price->amount]];
         if ($price->setup_fee > 0) {
             $lines[] = ['description' => "Setup of {$plan->name}", 'amount' => $price->setup_fee];
         }

@@ -338,10 +338,12 @@ const address = computed(() =>
                                         class="mt-1 block text-sm text-muted-foreground tabular-nums"
                                     >
                                         {{
-                                            formatMoney(
-                                                service.amount,
-                                                service.currency,
-                                            )
+                                            service.amount === null
+                                                ? `From ${service.sold_by}`
+                                                : formatMoney(
+                                                      service.amount,
+                                                      service.currency,
+                                                  )
                                         }},
                                         {{
                                             cycleLabels[

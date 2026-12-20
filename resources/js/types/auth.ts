@@ -5,6 +5,8 @@ export type User = {
     role: 'admin' | 'staff' | 'client';
     avatar?: string;
     email_verified_at: string | null;
+    /** Percent off every plan; null when not a reseller. */
+    reseller_discount?: number | null;
     phone: string | null;
     phone_verified_at: string | null;
     /* @chisel-2fa */

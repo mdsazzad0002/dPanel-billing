@@ -38,7 +38,9 @@ class ServiceChanged extends Notification implements ShouldQueue
         return EmailTemplates::mail($key, [
             'name' => $notifiable instanceof User ? $notifiable->name : $this->service->user->name,
             'plan' => $this->service->plan_name,
-            'reason' => $this->service->suspend_reason,
+            // An unpaid invoice of the reseller is not the customer's business.
+            'reason' => $this->service->reseller !== null && $this->service->suspended_for_invoice_id !== null
+                ? 'Please contact '.$this->service->reseller->tradeName().'.' : $this->service->suspend_reason,
             'server' => (string) parse_url((string) $this->service->server?->url, PHP_URL_HOST),
             'delete_date' => $this->service->delete_after?->toFormattedDateString(),
         ], $this->event === 'given' ? ['Open your hosting', route('services.index')] : ['Open hosting', route('services.show', $this->service)]);

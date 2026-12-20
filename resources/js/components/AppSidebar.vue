@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowRightLeft,
     ChartNoAxesColumn,
+    CircleGauge,
     Globe,
     HardDrive,
     History,
@@ -15,6 +16,7 @@ import {
     Search,
     Server,
     Settings,
+    ShoppingBag,
     ShoppingCart,
     Tags,
     TicketPercent,
@@ -51,6 +53,9 @@ import { index as transfers } from '@/routes/admin/transfers';
 import { index as domains, search as findDomain } from '@/routes/domains';
 import { index as invoices } from '@/routes/invoices';
 import { index as orders } from '@/routes/orders';
+import { index as resellerOverview, prices } from '@/routes/reseller';
+import { index as resellerCustomers } from '@/routes/reseller/customers';
+import { index as soldServices } from '@/routes/reseller/services';
 import { index as services } from '@/routes/services';
 import { create as openTicket, index as tickets } from '@/routes/tickets';
 import type { NavMenuItem, NavSection } from '@/types';
@@ -150,8 +155,25 @@ const adminSections = computed<NavSection[]>(() => [
     },
 ]);
 
+const resellerSection: NavSection = {
+    title: 'Reseller',
+    items: [
+        {
+            title: 'Reseller overview',
+            href: resellerOverview(),
+            icon: CircleGauge,
+        },
+        { title: 'My customers', href: resellerCustomers(), icon: Users },
+        { title: 'Sold hosting', href: soldServices(), icon: ShoppingBag },
+        { title: 'My prices', href: prices(), icon: Tags },
+    ],
+};
+
 const customerSections = computed<NavSection[]>(() => [
     start,
+    ...(typeof page.props.auth.user?.reseller_discount === 'number'
+        ? [resellerSection]
+        : []),
     {
         title: 'My products',
         items: [

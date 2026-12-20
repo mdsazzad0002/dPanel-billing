@@ -22,7 +22,7 @@ class ServiceRenewer
     public function invoice(Service $service): ?Invoice
     {
         $invoice = DB::transaction(function () use ($service): ?Invoice {
-            $user = User::query()->lockForUpdate()->findOrFail($service->user_id);
+            $user = User::query()->lockForUpdate()->findOrFail($service->reseller_id ?? $service->user_id);
             $service = Service::query()->lockForUpdate()->findOrFail($service->id);
             $due = $service->next_due_at;
             if ($due === null || ! in_array($service->status, [ServiceStatus::Active, ServiceStatus::Suspended], true) || $this->services->openRenewal($service) !== null) {
@@ -31,7 +31,7 @@ class ServiceRenewer
             $until = $due->addMonthsNoOverflow($service->cycle->months());
             $quote = Quote::of($service->amount, $service->currency, $user->profile?->country);
 
-            $order = $user->orders()->create(['status' => OrderStatus::Pending, 'currency' => $service->currency, 'total' => $quote->total]);
+            $order = $user->orders()->create(['customer_id' => $service->reseller_id === null ? null : $service->user_id, 'status' => OrderStatus::Pending, 'currency' => $service->currency, 'total' => $quote->total]);
             $order->items()->create([
                 'kind' => OrderItemKind::Renewal,
                 'service_id' => $service->id,
@@ -43,7 +43,7 @@ class ServiceRenewer
                 'amount' => $service->amount,
             ]);
             $invoice = $this->invoices->make($user, $order, $quote, [[
-                'description' => "Hosting {$service->plan_name}, {$due->toFormattedDateString()} to {$until->toFormattedDateString()}",
+                'description' => "Hosting {$service->plan_name}, {$due->toFormattedDateString()} to {$until->toFormattedDateString()}".($service->reseller_id === null ? '' : ", for {$service->user->name}"),
                 'amount' => $quote->subtotal,
             ]], $user->profile?->only(ClientProfile::FIELDS) ?? []);
             // Due when the paid time ends, also when that is after the usual days to pay.

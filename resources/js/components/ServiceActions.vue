@@ -65,13 +65,16 @@ defineProps<{ service: CustomerServiceRow }>();
                         ><ListTree aria-hidden="true" /> DNS records</Link
                     >
                 </DropdownMenuItem>
-                <DropdownMenuItem v-if="service.status === 'active'" as-child>
+                <DropdownMenuItem
+                    v-if="service.status === 'active' && !service.sold_by"
+                    as-child
+                >
                     <Link
                         :href="show(service.id, { query: { tab: 'upgrade' } })"
                         ><ArrowUpCircle aria-hidden="true" /> Upgrade</Link
                     >
                 </DropdownMenuItem>
-                <DropdownMenuItem as-child>
+                <DropdownMenuItem v-if="!service.sold_by" as-child>
                     <Link
                         :href="show(service.id, { query: { tab: 'invoices' } })"
                         ><ReceiptText aria-hidden="true" /> Invoices</Link

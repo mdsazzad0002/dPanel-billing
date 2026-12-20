@@ -26,9 +26,22 @@ trait PresentsServices
     {
         return [
             ...$this->serviceRow($service),
+            // What the reseller pays us is between them and us.
+            ...($service->reseller === null ? ['sold_by' => null] : ['sold_by' => $service->reseller->tradeName(), 'amount' => $service->resale_amount]),
             // That the staff have something to fix is not the customer's problem.
             'status' => $service->status === ServiceStatus::Failed ? ServiceStatus::Pending : $service->status,
             'has_panel' => $service->status === ServiceStatus::Active && $service->server !== null && ! $service->isVps(),
+        ];
+    }
+
+    /** @return array<string, mixed> `SoldServiceRow`, for the reseller; needs `user` */
+    protected function soldServiceRow(Service $service): array
+    {
+        return [
+            ...$this->serviceRow($service),
+            'status' => $service->status === ServiceStatus::Failed ? ServiceStatus::Pending : $service->status,
+            'resale_amount' => $service->resale_amount,
+            'customer' => $service->user->only(['id', 'name', 'email']),
         ];
     }
 

@@ -14,6 +14,7 @@ Sell hosting, virtual servers and domains. It takes the order and the payment, m
 - Orders with their progress, for the customer and for the staff
 - Several hosting packages for each customer, with what they use of each, and no domain needed to order; others can help with their websites through Shared access in dPanel
 - Taking over accounts, websites and packages that were made on a dPanel server, and removing those you do not want
+- Resellers, with their own panel, customers and discount
 - Moving hosting from one dPanel server to another, with mail and DNS records
 - Support tickets, an income report, an activity log, and staff who only answer tickets
 
@@ -86,11 +87,12 @@ On a test system (`APP_ENV=local`) this fills the shop with plans, customers, or
 php artisan db:seed --class=DemoSeeder
 ```
 
-| Log in as     | Email              | Password   |
-| ------------- | ------------------ | ---------- |
-| Administrator | `admin@demo.test`  | `password` |
-| Customer      | `client@demo.test` | `password` |
-| New customer  | `new@demo.test`    | `password` |
+| Log in as     | Email                | Password   |
+| ------------- | -------------------- | ---------- |
+| Administrator | `admin@demo.test`    | `password` |
+| Customer      | `client@demo.test`   | `password` |
+| New customer  | `new@demo.test`      | `password` |
+| Reseller      | `reseller@demo.test` | `password` |
 
 Log in at `/login`; the administrator then goes to `/admin`. Everybody can read these passwords, so never use the demo accounts on a real shop. The seeder does not run in production.
 
@@ -128,6 +130,17 @@ Try it first with the sandbox of the payment account and an order of your own.
 **Approve by itself** is off until you turn it on, under **Settings → Payments → Manual payment**. Nobody checks first that the money arrived, so a false transaction ID also gets hosting; you get a message for each one. Orders with a domain always wait for you, because a registrar does not give the money back.
 
 dPanel allows one account for each email. When a customer buys more hosting on the same server, the new account gets an address like `name+h12@example.com`. The customer does not need to know it: they log in from here.
+
+### Resellers
+
+1. Open a customer under **All customers**, enter a discount in the **Reseller** card and choose **Make reseller**.
+2. The customer now has a **Reseller** part in the menu. There they add their own customers, who get an email to choose a password.
+3. The reseller orders hosting for a customer at the shop price less the discount. The invoice and the renewals go to the reseller. With enough credit it is paid at once; you add credit on the customer page.
+4. The reseller can open the control panel of the hosting, set a selling price, upgrade, suspend and close it.
+
+The customer logs in to their own account, sees the hosting and the selling price, and never what the reseller pays. They pay the reseller, not you. When the reseller does not pay a renewal, the hosting is suspended like any other.
+
+Resellers sell hosting only: no domains and no virtual servers. The customer sees the name of your shop, next to that of the reseller.
 
 ### Connect a dPanel server
 

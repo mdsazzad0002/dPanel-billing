@@ -20,12 +20,16 @@ final readonly class CartLine
         public ?DomainName $domain = null,
         public DomainAction $action = DomainAction::Register,
         public int $years = 1,
+        public ?int $resaleAmount = null,
     ) {}
 
-    /** @param array{os?: string, hostname?: string} $options */
-    public static function hosting(Plan $plan, PlanPrice $price, array $options = [], string $id = ''): self
+    /**
+     * @param  array{os?: string, hostname?: string}  $options
+     * @param  int|null  $resaleAmount  what the customer of a reseller pays them each cycle
+     */
+    public static function hosting(Plan $plan, PlanPrice $price, array $options = [], string $id = '', ?int $resaleAmount = null): self
     {
-        return new self($id, $price->amount + $price->setup_fee, plan: $plan, price: $price, options: $options);
+        return new self($id, $price->amount + $price->setup_fee, plan: $plan, price: $price, options: $options, resaleAmount: $resaleAmount);
     }
 
     /** @param int $amount for all years */

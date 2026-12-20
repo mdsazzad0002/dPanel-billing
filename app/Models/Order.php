@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 /**
  * @property int $id
  * @property int $user_id
+ * @property int|null $customer_id ordered by a reseller for this customer
  * @property int|null $coupon_id
  * @property string|null $coupon_code
  * @property OrderStatus $status
@@ -24,11 +25,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $total
  * @property CarbonImmutable $created_at
  * @property-read User $user
+ * @property-read User|null $customer
  * @property-read Invoice|null $invoice
  * @property-read Collection<int, OrderItem> $items
  * @property-read Collection<int, DomainOrder> $domainOrders
  */
-#[Fillable(['coupon_id', 'coupon_code', 'status', 'currency', 'total'])]
+#[Fillable(['customer_id', 'coupon_id', 'coupon_code', 'status', 'currency', 'total'])]
 class Order extends Model
 {
     /** @return array<string, string> */
@@ -53,6 +55,12 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'customer_id');
     }
 
     /** @return HasOne<Invoice, $this> */

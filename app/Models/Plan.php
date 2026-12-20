@@ -130,6 +130,18 @@ class Plan extends Model
         return $this->is_public && $this->canBeMade() && $this->pricesIn(Currencies::main())->isNotEmpty();
     }
 
+    /**
+     * What a reseller can order for a customer. A virtual server is not in it:
+     * its password is for the one who uses it.
+     *
+     * @return Collection<int, self>
+     */
+    public static function forResellers(): Collection
+    {
+        return self::query()->where('is_public', true)->with(['prices', 'servers.packages'])->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (self $plan) => $plan->isForSale() && ! $plan->isVps());
+    }
+
     /** It is sold on Proxmox servers. Needs `servers`. */
     public function isVps(): bool
     {

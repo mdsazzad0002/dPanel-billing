@@ -39,10 +39,11 @@ class CustomerController extends Controller
     public function index(Request $request): Response
     {
         $roles = array_column(UserRole::cases(), 'value');
-        $list = $this->listQuery($request, $roles, ['name', 'created_at']);
+        $list = $this->listQuery($request, [...$roles, 'reseller'], ['name', 'created_at']);
         $like = $this->like($list['search']);
         $users = User::query()
             ->when(UserRole::tryFrom($list['filter']), fn (Builder $query, UserRole $role) => $query->where('role', $role))
+            ->when($list['filter'] === 'reseller', fn (Builder $query) => $query->whereNotNull('reseller_discount'))
             ->when($list['search'] !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereAny(['name', 'email', 'phone'], 'like', $like)
                 ->orWhereHas('profile', fn (Builder $query) => $query->whereAny(['company', 'phone'], 'like', $like))))
             ->withCount([
@@ -55,11 +56,11 @@ class CustomerController extends Controller
 
         return Inertia::render('admin/customers/Index', [
             'customers' => $users->paginate(30)->withQueryString()->through(fn (User $user) => [
-                ...$user->only(['id', 'name', 'email', 'role', 'services_count', 'domains_count', 'unpaid_count']),
+                ...$user->only(['id', 'name', 'email', 'role', 'reseller_discount', 'services_count', 'domains_count', 'unpaid_count']),
                 'created_at' => $user->created_at?->toIso8601String(),
             ]),
             'list' => $list,
-            'counts' => ['' => (int) $counts->sum(), ...array_fill_keys($roles, 0), ...array_map(intval(...), $counts->all())],
+            'counts' => ['' => (int) $counts->sum(), ...array_fill_keys($roles, 0), ...array_map(intval(...), $counts->all()), 'reseller' => User::query()->whereNotNull('reseller_discount')->count()],
         ]);
     }
 
@@ -67,7 +68,9 @@ class CustomerController extends Controller
     {
         return Inertia::render('admin/customers/Show', [
             'customer' => [
-                ...$customer->only(['id', 'name', 'email', 'phone', 'role']),
+                ...$customer->only(['id', 'name', 'email', 'phone', 'role', 'reseller_discount']),
+                'reseller' => $customer->reseller?->only(['id', 'name']),
+                'sold_count' => $customer->soldServices()->where('status', '!=', ServiceStatus::Terminated)->count(),
                 'has_two_factor' => $customer->two_factor_confirmed_at !== null,
                 'email_verified_at' => $customer->email_verified_at?->toIso8601String(),
                 'created_at' => $customer->created_at?->toIso8601String(),
@@ -98,8 +101,27 @@ class CustomerController extends Controller
         if ($customer->role === UserRole::Admin) {
             throw ValidationException::withMessages(['role' => __('The role of an administrator cannot be changed here.')]);
         }
+        if ($data['role'] === UserRole::Staff->value && $customer->isReseller()) {
+            throw ValidationException::withMessages(['role' => __('A reseller cannot be staff.')]);
+        }
         $customer->forceFill(['role' => $data['role']])->save();
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role changed.')]);
+
+        return to_route('admin.customers.show', $customer);
+    }
+
+    /** Without a discount they are an ordinary customer again; what they sold stays on their bill. */
+    public function reseller(Request $request, User $customer): RedirectResponse
+    {
+        $data = $request->validate(['discount' => ['nullable', 'integer', 'min:0', 'max:90']]);
+        if ($customer->isStaff()) {
+            throw ValidationException::withMessages(['discount' => __('Only a customer can be a reseller.')]);
+        }
+        if ($customer->reseller_id !== null) {
+            throw ValidationException::withMessages(['discount' => __('This customer belongs to a reseller.')]);
+        }
+        $customer->forceFill(['reseller_discount' => $data['discount'] ?? null])->save();
+        Inertia::flash('toast', ['type' => 'success', 'message' => isset($data['discount']) ? __('Reseller saved.') : __('No longer a reseller.')]);
 
         return to_route('admin.customers.show', $customer);
     }

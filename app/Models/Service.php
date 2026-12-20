@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  *
  * @property int $id
  * @property int $user_id
+ * @property int|null $reseller_id who pays for it, when that is not the customer
  * @property int|null $plan_id
  * @property int|null $server_id
  * @property string $external_id
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property BillingCycle $cycle
  * @property Currency $currency
  * @property int $amount what each cycle costs, without tax
+ * @property int|null $resale_amount what the customer pays the reseller each cycle
  * @property ServiceStatus $status
  * @property string|null $suspend_reason
  * @property CarbonImmutable|null $activated_at
@@ -46,10 +48,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $delete_after
  * @property CarbonImmutable $created_at
  * @property-read User $user
+ * @property-read User|null $reseller
  * @property-read Server|null $server
  * @property-read IpAddress|null $ipAddress
  */
-#[Fillable(['plan_id', 'server_id', 'external_id', 'panel_user_id', 'panel_email', 'vm_id', 'os', 'hostname', 'root_password', 'plan_name', 'package_slug', 'cycle', 'currency', 'amount', 'status', 'suspend_reason', 'suspended_for_invoice_id', 'activated_at', 'next_due_at', 'delete_after'])]
+#[Fillable(['plan_id', 'server_id', 'external_id', 'panel_user_id', 'panel_email', 'vm_id', 'os', 'hostname', 'root_password', 'plan_name', 'package_slug', 'cycle', 'currency', 'amount', 'resale_amount', 'status', 'suspend_reason', 'suspended_for_invoice_id', 'activated_at', 'next_due_at', 'delete_after'])]
 #[Hidden(['root_password'])]
 class Service extends Model
 {
@@ -66,6 +69,7 @@ class Service extends Model
             'cycle' => BillingCycle::class,
             'currency' => Currency::class,
             'amount' => 'integer',
+            'resale_amount' => 'integer',
             'status' => ServiceStatus::class,
             'activated_at' => 'datetime',
             'next_due_at' => 'datetime',
@@ -77,6 +81,27 @@ class Service extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reseller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reseller_id');
+    }
+
+    /** What this plan costs for the one who pays: a reseller pays less. */
+    public function priceOf(Plan $plan): ?PlanPrice
+    {
+        $price = $plan->priceIn($this->currency, $this->cycle);
+
+        return $this->reseller === null ? $price : $price?->forReseller($this->reseller);
+    }
+
+    /** A reseller may open again what they closed themselves, not what we or an unpaid invoice did. */
+    public function isSuspendedBy(User $user): bool
+    {
+        return $this->status === ServiceStatus::Suspended && $this->suspended_for_invoice_id === null
+            && $this->events()->where('action', 'suspended')->latest('id')->value('user_id') === $user->id;
     }
 
     /** @return BelongsTo<Server, $this> */

@@ -149,7 +149,7 @@ const notice = computed(() => {
                         : 'Your renewal invoice is not paid. When you pay it, your websites and mail work again within a few minutes.'
                     : suspend_reason
                       ? `Reason: ${suspend_reason}`
-                      : 'Please contact us to open it again.',
+                      : `Please contact ${props.service.sold_by ?? 'us'} to open it again.`,
             };
         case 'terminated':
             return {
@@ -256,7 +256,11 @@ const tabs = computed(() =>
                 <div>
                     <dt class="text-muted-foreground">Price</dt>
                     <dd class="mt-1 font-medium tabular-nums">
-                        {{ formatMoney(service.amount, service.currency) }}
+                        {{
+                            service.amount === null
+                                ? `Ask ${service.sold_by}`
+                                : formatMoney(service.amount, service.currency)
+                        }}
                     </dd>
                 </div>
                 <div>
@@ -278,6 +282,16 @@ const tabs = computed(() =>
             </dl>
         </section>
 
+        <p
+            v-if="service.sold_by"
+            class="rounded-xl border bg-card p-4 text-sm break-words text-muted-foreground"
+        >
+            You have this hosting from
+            <span class="font-medium text-foreground">{{
+                service.sold_by
+            }}</span
+            >. Pay them, and ask them for another plan.
+        </p>
         <p
             v-if="page.props.errors.service"
             role="alert"

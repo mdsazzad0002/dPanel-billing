@@ -85,6 +85,7 @@ class ServiceController extends Controller
             ],
             'usage' => $this->usageOf($service),
             'customer' => $service->user->only(['id', 'name', 'email']),
+            'reseller' => $service->reseller?->only(['id', 'name']),
             'server' => $service->server?->only(['id', 'name']),
             'vps' => $service->isVps() ? [
                 ...$service->only(['vm_id', 'hostname']),
@@ -107,7 +108,7 @@ class ServiceController extends Controller
             'targets' => $canMove ? $this->mover->targets($service->server, $service->package_slug)->map->only(['id', 'name'])->values() : [],
             'has_open_upgrade' => $canChangePlan && $this->services->openUpgrade($service) !== null,
             'plans' => $canChangePlan ? $this->otherPlans($service)->map(fn (Plan $plan) => [
-                ...$plan->only(['id', 'name']), 'amount' => $plan->priceIn($service->currency, $service->cycle)?->amount,
+                ...$plan->only(['id', 'name']), 'amount' => $service->priceOf($plan)?->amount,
             ]) : [],
             'invoices' => Invoice::query()->whereHas('order.items', fn (Builder $query) => $query->where('service_id', $service->id))
                 ->latest('id')->get()->map(fn (Invoice $invoice) => $this->invoiceRow($invoice)),

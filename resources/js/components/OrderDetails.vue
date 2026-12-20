@@ -13,6 +13,7 @@ import { show as adminInvoice } from '@/routes/admin/invoices';
 import { show as adminService } from '@/routes/admin/services';
 import { show as ownDomain } from '@/routes/domains';
 import { show as ownInvoice } from '@/routes/invoices';
+import { show as soldService } from '@/routes/reseller/services';
 import { show as ownService } from '@/routes/services';
 import type { OrderInvoice, OrderLine, OrderRow } from '@/types/order';
 
@@ -68,7 +69,7 @@ const explanation = computed(() => {
                 ? 'We are checking your payment. You will get an email.'
                 : 'We start on it as soon as it is paid.';
         case 'working':
-            return 'Thank you, it is paid. We are setting it up, and you will get an email when it is ready.';
+            return `Thank you, it is paid. We are setting it up, and ${props.items.some((item) => item.is_resold) ? 'your customer gets' : 'you will get'} an email when it is ready.`;
         case 'cancelled':
             return 'This order was cancelled. You can order again at any time.';
         default:
@@ -83,7 +84,11 @@ const open = (item: OrderLine) => {
         return props.forStaff ? adminDomain(id) : ownDomain(id);
     }
 
-    return props.forStaff ? adminService(id) : ownService(id);
+    if (props.forStaff) {
+        return adminService(id);
+    }
+
+    return item.is_resold ? soldService(id) : ownService(id);
 };
 const invoicePage = (id: number) =>
     props.forStaff ? adminInvoice(id) : ownInvoice(id);

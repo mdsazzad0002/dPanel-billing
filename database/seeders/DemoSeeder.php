@@ -49,6 +49,8 @@ class DemoSeeder extends Seeder
 
     public const CLIENT = 'client@demo.test';
 
+    public const RESELLER = 'reseller@demo.test';
+
     /** Storage in GB, websites, databases, mailboxes and bandwidth in GB (0 is unlimited), by plan. */
     private const PACKAGES = [
         'Starter' => [5, 1, 1, 5, 100],
@@ -265,6 +267,11 @@ class DemoSeeder extends Seeder
         $this->event($closed, 'terminated', 60);
 
         $this->unpaidHosting($this->user('New Demo', 'new@demo.test', 3), 'Starter', 3);
+
+        $reseller = $this->user('Demo Reseller', self::RESELLER, 90);
+        $reseller->forceFill(['reseller_discount' => 25])->save();
+        $reseller->credits()->create(['currency' => Currencies::main(), 'amount' => Currencies::main() === Currency::BDT ? 1000000 : 10000, 'reason' => 'Demo credit', 'created_by' => $this->admin->id]);
+        $this->user('Nadia Demo', 'nadia@demo.test', 30)->forceFill(['reseller_id' => $reseller->id])->save();
     }
 
     private function user(string $name, string $email, int $daysAgo, UserRole $role = UserRole::Client, string $country = 'BD'): User

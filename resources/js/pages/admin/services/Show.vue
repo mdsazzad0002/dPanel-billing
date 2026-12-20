@@ -58,6 +58,8 @@ const props = defineProps<{
     };
     usage?: ServiceUsageData | null;
     customer: { id: number; name: string; email: string };
+    /** Who pays for it, when that is not the customer. */
+    reseller: { id: number; name: string } | null;
     server: { id: number; name: string } | null;
     vps: {
         vm_id: number | null;
@@ -314,6 +316,21 @@ const textLink =
                                     class="text-right wrap-anywhere tabular-nums"
                                 >
                                     {{ item.value }}
+                                </dd>
+                            </div>
+                            <div
+                                v-if="reseller"
+                                class="flex justify-between gap-6"
+                            >
+                                <dt class="shrink-0 text-muted-foreground">
+                                    Paid by reseller
+                                </dt>
+                                <dd class="text-right wrap-anywhere">
+                                    <Link
+                                        :href="showCustomer(reseller.id)"
+                                        :class="textLink"
+                                        >{{ reseller.name }}</Link
+                                    >
                                 </dd>
                             </div>
                         </dl>

@@ -18,6 +18,7 @@ const props = defineProps<{
         name: string;
         email: string;
         role: User['role'];
+        reseller_discount: number | null;
         services_count: number;
         domains_count: number;
         unpaid_count: number;
@@ -39,6 +40,7 @@ const { isLoading, change, type, sortBy } = useListQuery(
 const filters = [
     { value: '', label: 'All' },
     { value: 'client', label: 'Customers' },
+    { value: 'reseller', label: 'Resellers' },
     { value: 'staff', label: 'Staff' },
     { value: 'admin', label: 'Administrators' },
 ];
@@ -118,6 +120,13 @@ const filters = [
                                                 ? 'Administrator'
                                                 : 'Staff'
                                         }}</StatusPill
+                                    >
+                                    <StatusPill
+                                        v-if="
+                                            customer.reseller_discount !== null
+                                        "
+                                        tone="sky"
+                                        >Reseller</StatusPill
                                     ></span
                                 >
                                 <div class="text-xs text-muted-foreground">

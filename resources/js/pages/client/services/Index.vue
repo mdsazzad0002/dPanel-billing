@@ -151,13 +151,18 @@ const filters = [
                                 class="hidden p-3 whitespace-nowrap tabular-nums sm:table-cell"
                             >
                                 {{
-                                    formatMoney(
-                                        service.amount,
-                                        service.currency,
-                                    )
+                                    service.amount === null
+                                        ? '–'
+                                        : formatMoney(
+                                              service.amount,
+                                              service.currency,
+                                          )
                                 }}<span
                                     class="block text-xs text-muted-foreground"
-                                    >{{ cycleLabels[service.cycle] }}</span
+                                    >{{ cycleLabels[service.cycle]
+                                    }}<template v-if="service.sold_by"
+                                        >, from {{ service.sold_by }}</template
+                                    ></span
                                 >
                             </td>
                             <td

@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -28,12 +29,15 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $two_factor_recovery_codes
  * @property CarbonImmutable|null $two_factor_confirmed_at
  * @property string|null $remember_token
+ * @property int|null $reseller_discount percent off every plan; null when not a reseller
+ * @property int|null $reseller_id the reseller who brought them
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read ClientProfile|null $profile
+ * @property-read User|null $reseller
  */
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'reseller_id'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -54,6 +58,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'reseller_discount' => 'integer',
             /* @chisel-2fa */
             'two_factor_confirmed_at' => 'datetime',
             /* @end-chisel-2fa */
@@ -99,6 +104,35 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isStaff(): bool
     {
         return $this->role !== UserRole::Client;
+    }
+
+    public function isReseller(): bool
+    {
+        return $this->reseller_discount !== null;
+    }
+
+    /** What their customers know them by. Needs `profile`. */
+    public function tradeName(): string
+    {
+        return $this->profile->company ?? $this->name;
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reseller(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reseller_id');
+    }
+
+    /** @return HasMany<User, $this> the customers of a reseller */
+    public function customers(): HasMany
+    {
+        return $this->hasMany(self::class, 'reseller_id');
+    }
+
+    /** @return HasMany<Service, $this> hosting of their customers, that this reseller pays for */
+    public function soldServices(): HasMany
+    {
+        return $this->hasMany(Service::class, 'reseller_id');
     }
 
     /** @return HasMany<Ticket, $this> */

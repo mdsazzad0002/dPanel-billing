@@ -37,7 +37,7 @@ class CustomerTest extends TestCase
     {
         $this->client->profile()->create(['company' => 'Karim Ltd', 'phone' => '+8801700000000', 'address' => 'x', 'city' => 'Dhaka', 'country' => 'BD']);
         $this->actingAs($this->admin)->get(route('admin.customers.index', ['search' => 'karim ltd']))->assertInertia(fn (Assert $page) => $page
-            ->has('customers.data', 1)->where('customers.data.0.id', $this->client->id)->where('counts', ['' => 2, 'admin' => 1, 'staff' => 0, 'client' => 1]));
+            ->has('customers.data', 1)->where('customers.data.0.id', $this->client->id)->where('counts', ['' => 2, 'admin' => 1, 'staff' => 0, 'client' => 1, 'reseller' => 0]));
         $this->get(route('admin.customers.show', $this->client))->assertInertia(fn (Assert $page) => $page->where('profile.company', 'Karim Ltd'));
 
         $this->actingAs($this->client)->get(route('admin.customers.index'))->assertForbidden();

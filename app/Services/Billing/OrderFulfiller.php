@@ -25,7 +25,7 @@ class OrderFulfiller
     {
         $order->update(['status' => OrderStatus::Paid]);
         // Two orders paid at the same moment must not choose the same email.
-        $user = User::query()->lockForUpdate()->findOrFail($order->user_id);
+        $user = User::query()->lockForUpdate()->findOrFail($order->customer_id ?? $order->user_id);
 
         foreach ($order->items as $item) {
             if ($item->kind === OrderItemKind::New && $item->service_id === null) {
@@ -40,9 +40,11 @@ class OrderFulfiller
                     'cycle' => $item->cycle,
                     'currency' => $order->currency,
                     'amount' => $item->amount,
+                    'resale_amount' => $item->resale_amount,
                     'status' => ServiceStatus::Pending,
                 ]);
-                $service->user_id = $order->user_id;
+                $service->user_id = $user->id;
+                $service->reseller_id = $order->customer_id === null ? null : $order->user_id;
                 $service->save();
                 if ($service->server_id !== null && ! $service->isVps()) {
                     $service->update(['panel_email' => $this->servers->panelEmail($service, $user, $service->server_id)]);

@@ -27,8 +27,13 @@ class ServerPicker
     /** Unpaid orders keep their place on a server, so nobody can take them all. */
     private const MOST_UNPAID = 10;
 
-    /** Call it in a transaction: the rows stay locked until the order is saved. */
-    public function pick(Plan $plan, User $user): Server
+    /**
+     * Call it in a transaction: the rows stay locked until the order is saved.
+     *
+     * @param  User  $user  who orders
+     * @param  User|null  $customer  who gets it, when that is somebody else
+     */
+    public function pick(Plan $plan, User $user, ?User $customer = null): Server
     {
         // Two orders at the same moment wait for each other.
         User::query()->whereKey($user->id)->lockForUpdate()->first();
@@ -42,7 +47,7 @@ class ServerPicker
             ->orderBy('servers.id')->lockForUpdate()->get();
 
         $accounts = $this->accounts($servers);
-        $own = $this->serversOf($user);
+        $own = $this->serversOf($customer ?? $user);
 
         $withRoom = $servers->filter(fn (Server $server) => ($server->max_accounts === null || $accounts[$server->id] < $server->max_accounts)
             && (! $server->isProxmox() || $this->freeAddresses($server) > 0));
@@ -79,7 +84,8 @@ class ServerPicker
         $orders = OrderItem::holdingPlace()->where(fn (Builder $query) => $query
             ->whereHas('service', fn (Builder $query) => $query->where('user_id', $user->id))
             // Hosting can belong to somebody else than who ordered it.
-            ->orWhere(fn (Builder $query) => $query->whereNull('service_id')->whereHas('order', fn (Builder $query) => $query->where('user_id', $user->id))))
+            ->orWhere(fn (Builder $query) => $query->whereNull('service_id')->whereHas('order', fn (Builder $query) => $query
+                ->where('customer_id', $user->id)->orWhere(fn (Builder $query) => $query->whereNull('customer_id')->where('user_id', $user->id)))))
             ->when($except, fn (Builder $query, Service $service) => $query->where(fn (Builder $query) => $query->whereNull('service_id')->orWhere('service_id', '!=', $service->id)));
         $extra = ServiceTransfer::holdingPlace()->where('user_id', $user->id)
             ->when($except, fn (Builder $query, Service $service) => $query->where('service_id', '!=', $service->id));

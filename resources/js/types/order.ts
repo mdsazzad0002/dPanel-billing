@@ -28,6 +28,8 @@ export type OrderLine = {
     amount: number;
     /** The hosting or the domain; null until the order is paid. */
     target_id: number | null;
+    /** Bought by a reseller for a customer. */
+    is_resold: boolean;
     is_done: boolean;
     done_at: string | null;
     /** Only for the staff. */

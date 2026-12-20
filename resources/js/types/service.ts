@@ -18,9 +18,19 @@ export type ServiceRow = {
 };
 
 /** In the customer's own pages. */
-export type CustomerServiceRow = ServiceRow & {
+export type CustomerServiceRow = Omit<ServiceRow, 'amount'> & {
+    /** Null when their reseller did not say what it costs. */
+    amount: number | null;
+    /** The reseller they bought it from. */
+    sold_by: string | null;
     /** The control panel can be opened now. */
     has_panel: boolean;
+};
+
+/** Hosting that a reseller pays for; `amount` is what they pay us. */
+export type SoldServiceRow = ServiceRow & {
+    resale_amount: number | null;
+    customer: { id: number; name: string; email: string };
 };
 
 /** How to reach a virtual server. */

@@ -99,6 +99,9 @@ final class EmailTemplates
                 'The transfer code of {domain} was opened',
                 "With this code the domain can be moved to another registrar.\n\n".self::WARNING),
 
+            'account_made' => self::make('Account', 'Account made by a reseller', ['reseller' => 'Name of the reseller', 'minutes' => 'Minutes that the link works'],
+                '{reseller} made an account for you',
+                "Hello {name},\n\n{reseller} made an account for you. Here you open the control panel of your hosting.\n\nChoose your password with the button. The link works for {minutes} minutes; after that, use \"Forgot password\" on the login page."),
             'login_link' => self::make('Account', 'Link to log in', ['minutes' => 'Minutes that the link works'],
                 'Your link to log in to {company}',
                 "Hello {name},\n\nThis link logs you in. It works once, for {minutes} minutes.\n\nIf you did not ask for it, ignore this email."),

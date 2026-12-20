@@ -35,10 +35,10 @@ class ServiceUpgrader
                 ->whereHas('packages', fn (Builder $query) => $query->whereColumn('server_packages.slug', 'plans.package_slug')))
             ->get()->toBase()
             ->map(function (Plan $plan) use ($service): ?array {
-                $price = $plan->priceIn($service->currency, $service->cycle);
+                $price = $service->priceOf($plan);
 
                 return $price !== null && $price->amount > $service->amount
-                    ? ['plan' => $plan, 'price' => $price, 'quote' => Quote::of($this->charge($service, $price->amount), $service->currency, $service->user->profile?->country)]
+                    ? ['plan' => $plan, 'price' => $price, 'quote' => Quote::of($this->charge($service, $price->amount), $service->currency, ($service->reseller ?? $service->user)->profile?->country)]
                     : null;
             })
             ->filter()->sortBy(fn (array $option) => $option['price']->amount)->values();
@@ -48,7 +48,7 @@ class ServiceUpgrader
     public function order(Service $service, Plan $plan, int $expectedTotal): Invoice
     {
         $invoice = DB::transaction(function () use ($service, $plan, $expectedTotal): Invoice {
-            $user = User::query()->lockForUpdate()->findOrFail($service->user_id);
+            $user = User::query()->lockForUpdate()->findOrFail($service->reseller_id ?? $service->user_id);
             $service = Service::query()->lockForUpdate()->findOrFail($service->id);
             $option = $this->options($service)->first(fn (array $option) => $option['plan']->is($plan))
                 ?? throw new BillingException(__('This upgrade is not possible now.'));
@@ -56,7 +56,7 @@ class ServiceUpgrader
                 throw new BillingException(__('The price has changed. Check the new total and order again.'));
             }
 
-            $order = $user->orders()->create(['status' => OrderStatus::Pending, 'currency' => $service->currency, 'total' => $expectedTotal]);
+            $order = $user->orders()->create(['customer_id' => $service->reseller_id === null ? null : $service->user_id, 'status' => OrderStatus::Pending, 'currency' => $service->currency, 'total' => $expectedTotal]);
             $order->items()->create([
                 'kind' => OrderItemKind::Upgrade,
                 'service_id' => $service->id,
@@ -69,7 +69,7 @@ class ServiceUpgrader
             ]);
 
             return $this->invoices->make($user, $order, $option['quote'], [[
-                'description' => "Upgrade from {$service->plan_name} to {$plan->name}, until {$service->next_due_at?->toFormattedDateString()}",
+                'description' => "Upgrade from {$service->plan_name} to {$plan->name}, until {$service->next_due_at?->toFormattedDateString()}".($service->reseller_id === null ? '' : ", for {$service->user->name}"),
                 'amount' => $option['quote']->subtotal,
             ]], $user->profile?->only(ClientProfile::FIELDS) ?? [], $service->next_due_at);
         });

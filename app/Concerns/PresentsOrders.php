@@ -40,6 +40,8 @@ trait PresentsOrders
             },
             'amount' => $item->amount + $item->setup_fee,
             'target_id' => $item->service_id,
+            // Hosting that a reseller bought for a customer has its page in their panel.
+            'is_resold' => $order->customer_id !== null,
             'is_done' => $item->fulfilled_at !== null,
             'done_at' => $item->fulfilled_at?->toIso8601String(),
             'error' => $forStaff && $item->fulfilled_at === null ? $item->error : null,
@@ -51,6 +53,7 @@ trait PresentsOrders
             'what' => __('Domain').', '.mb_strtolower($item->action->label()).', '.trans_choice(':count year|:count years', $item->years),
             'amount' => $item->amount,
             'target_id' => $item->domain_id,
+            'is_resold' => false,
             'is_done' => $item->fulfilled_at !== null,
             'done_at' => $item->fulfilled_at?->toIso8601String(),
             'error' => $forStaff && $item->fulfilled_at === null ? $item->error : null,

@@ -23,7 +23,9 @@ import {
     credit as changeCredit,
     index,
     login,
+    reseller,
     role,
+    show,
 } from '@/routes/admin/customers';
 import { show as showDomain } from '@/routes/admin/domains';
 import {
@@ -45,6 +47,11 @@ const props = defineProps<{
         email: string;
         phone: string | null;
         role: User['role'];
+        reseller_discount: number | null;
+        /** Who brought them. */
+        reseller: { id: number; name: string } | null;
+        /** Hosting of others that they pay for. */
+        sold_count: number;
         has_two_factor: boolean;
         email_verified_at: string | null;
         created_at: string;
@@ -134,6 +141,11 @@ const billing = computed(() => [
                 <StatusPill v-if="customer.role !== 'client'" tone="sky">{{
                     customer.role === 'admin' ? 'Administrator' : 'Staff'
                 }}</StatusPill>
+                <StatusPill
+                    v-if="customer.reseller_discount !== null"
+                    tone="sky"
+                    >Reseller, {{ customer.reseller_discount }}%</StatusPill
+                >
             </template>
             <Form
                 v-if="customer.role === 'client'"
@@ -202,6 +214,93 @@ const billing = computed(() => [
                                 >
                             </li>
                         </ul>
+                    </section>
+                    <section
+                        v-if="customer.role === 'client'"
+                        class="rounded-2xl border bg-card p-4 text-sm shadow-sm sm:p-6"
+                    >
+                        <h2 class="mb-1 font-medium">Reseller</h2>
+                        <p
+                            v-if="customer.reseller"
+                            class="text-muted-foreground"
+                        >
+                            A customer of
+                            <Link
+                                :href="show(customer.reseller.id)"
+                                class="font-medium text-foreground underline-offset-4 hover:underline"
+                                >{{ customer.reseller.name }}</Link
+                            >, so they cannot be a reseller themselves.
+                        </p>
+                        <template v-else>
+                            <p class="mb-3 text-muted-foreground">
+                                A reseller adds customers and buys hosting for
+                                them with your discount. The invoices go to the
+                                reseller.
+                                <template v-if="customer.sold_count"
+                                    >They pay for
+                                    {{ customer.sold_count }} hosting
+                                    {{
+                                        customer.sold_count === 1
+                                            ? 'package'
+                                            : 'packages'
+                                    }}
+                                    of others now; that stays so when you take
+                                    the role away.</template
+                                >
+                            </p>
+                            <Form
+                                v-bind="reseller.form(customer.id)"
+                                class="grid gap-2"
+                                v-slot="{ errors, processing }"
+                            >
+                                <Label for="discount"
+                                    >Discount on every plan (%)</Label
+                                >
+                                <div class="flex flex-wrap gap-2">
+                                    <Input
+                                        id="discount"
+                                        name="discount"
+                                        type="number"
+                                        min="0"
+                                        max="90"
+                                        required
+                                        class="w-28"
+                                        :default-value="
+                                            customer.reseller_discount ?? 20
+                                        "
+                                    />
+                                    <Button
+                                        type="submit"
+                                        variant="outline"
+                                        :disabled="processing"
+                                        >{{
+                                            customer.reseller_discount === null
+                                                ? 'Make reseller'
+                                                : 'Save'
+                                        }}</Button
+                                    >
+                                </div>
+                                <InputError :message="errors.discount" />
+                                <p class="text-muted-foreground">
+                                    A new discount counts for new orders and
+                                    upgrades.
+                                </p>
+                            </Form>
+                            <Form
+                                v-if="customer.reseller_discount !== null"
+                                v-bind="reseller.form(customer.id)"
+                                class="mt-3"
+                                v-slot="{ processing }"
+                            >
+                                <Button
+                                    type="submit"
+                                    variant="ghost"
+                                    size="sm"
+                                    :disabled="processing"
+                                    >No longer a reseller</Button
+                                >
+                            </Form>
+                        </template>
                     </section>
                     <section
                         v-if="customer.role !== 'admin'"

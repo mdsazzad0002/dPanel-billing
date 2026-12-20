@@ -60,7 +60,9 @@ class ServiceController extends Controller
         $service = $this->own($request, $service);
         $packages = $service->server?->packages->keyBy('slug') ?? collect();
         $limits = fn (string $slug): ?array => $this->limits($packages->get($slug));
-        $canChange = in_array($service->status, [ServiceStatus::Active, ServiceStatus::Suspended], true);
+        // Who buys from a reseller also changes and pays it there.
+        $canChange = $service->reseller_id === null && in_array($service->status, [ServiceStatus::Active, ServiceStatus::Suspended], true);
+        $isForPayment = $service->status === ServiceStatus::Suspended && $service->suspended_for_invoice_id !== null;
 
         return Inertia::render('client/services/Show', [
             'service' => [
@@ -68,7 +70,7 @@ class ServiceController extends Controller
                 'limits' => $limits($service->package_slug),
                 // Only when it is not the customer's own.
                 'panel_email' => $service->panel_email,
-                'suspend_reason' => $service->status === ServiceStatus::Suspended ? $service->suspend_reason : null,
+                'suspend_reason' => $service->status === ServiceStatus::Suspended && ! ($isForPayment && $service->reseller_id !== null) ? $service->suspend_reason : null,
                 'delete_after' => $service->status === ServiceStatus::Terminated ? $service->delete_after?->toIso8601String() : null,
             ],
             'vps' => $service->isVps() ? $this->vps($service) : null,
@@ -78,9 +80,9 @@ class ServiceController extends Controller
                 : null,
             'usage' => $this->usageOf($service),
             'renewal' => $this->renewal($request, $manager->openRenewal($service)),
-            'is_suspended_for_payment' => $service->status === ServiceStatus::Suspended && $service->suspended_for_invoice_id !== null,
+            'is_suspended_for_payment' => $isForPayment && $service->reseller_id === null,
             'open_upgrade' => $canChange ? $this->openUpgrade($request, $manager->openUpgrade($service)) : null,
-            'upgrades' => $upgrader->options($service)->map(fn (array $option) => [
+            'upgrades' => ($service->reseller_id === null ? $upgrader->options($service) : collect())->map(fn (array $option) => [
                 ...$option['plan']->only(['id', 'name', 'description']),
                 'amount' => $option['price']->amount,
                 'limits' => $limits($option['plan']->package_slug),
@@ -141,6 +143,9 @@ class ServiceController extends Controller
     public function upgrade(Request $request, int $service, ServiceUpgrader $upgrader): RedirectResponse
     {
         $service = $this->own($request, $service);
+        if ($service->reseller_id !== null) {
+            throw ValidationException::withMessages(['service' => __('Ask :name to change your plan.', ['name' => (string) $service->reseller?->tradeName()])]);
+        }
         $data = $request->validate(['plan' => ['required', 'integer'], 'total' => ['required', 'integer', 'min:0']]);
 
         try {

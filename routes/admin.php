@@ -75,6 +75,7 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
 
     Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+    Route::put('customers/{customer}/reseller', [CustomerController::class, 'reseller'])->name('customers.reseller');
     Route::put('customers/{customer}/role', [CustomerController::class, 'role'])->name('customers.role');
     Route::post('customers/{customer}/login', [CustomerController::class, 'login'])->middleware('throttle:20,1')->name('customers.login');
     Route::post('customers/{customer}/credit', [CustomerController::class, 'credit'])->name('customers.credit');

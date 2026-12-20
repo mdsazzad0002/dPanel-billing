@@ -32,6 +32,16 @@ class PlanPrice extends Model
         ];
     }
 
+    /** What a reseller pays: rounded up to what the currency can have. */
+    public function forReseller(User $reseller): self
+    {
+        $step = $this->currency->step();
+        $part = 100 - ($reseller->reseller_discount ?? 0);
+        $cut = fn (int $amount): int => intdiv($amount * $part + 100 * $step - 1, 100 * $step) * $step;
+
+        return new self(['currency' => $this->currency, 'cycle' => $this->cycle, 'amount' => $cut($this->amount), 'setup_fee' => $cut($this->setup_fee)]);
+    }
+
     /** Null when the shop has no rate for it. */
     public function in(Currency $currency): ?self
     {

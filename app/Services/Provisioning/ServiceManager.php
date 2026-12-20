@@ -138,7 +138,7 @@ class ServiceManager
             if ($this->openUpgrade($service) !== null) {
                 throw new BillingException(__('An upgrade of this service is not finished. Cancel its invoice first.'));
             }
-            $price = $plan->priceIn($service->currency, $service->cycle)
+            $price = $service->priceOf($plan)
                 ?? throw new BillingException(__('This plan has no price for the currency and cycle of the service.'));
 
             $this->provisioner($service)->changePackage($service, $plan->package_slug);
@@ -175,6 +175,12 @@ class ServiceManager
             $this->provisioner($service)->changeOwner($service, $to, $email ?? $to->email);
 
             $service->user_id = $to->id;
+            // A reseller only pays for their own customers.
+            if ($service->reseller_id !== null && $service->reseller_id !== $to->reseller_id) {
+                $service->reseller_id = null;
+                $service->resale_amount = null;
+                $service->unsetRelation('reseller');
+            }
             $service->setRelation('user', $to);
             $this->change($service, ['panel_email' => $email], 'owner_changed', $staff, mb_substr("{$from->email} to {$to->email}".($note === null ? '' : ". {$note}"), 0, 500));
             $from->notify(new ServiceChanged($service, 'given'));

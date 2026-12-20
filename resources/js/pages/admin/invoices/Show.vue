@@ -14,6 +14,7 @@ import { show as showCustomer } from '@/routes/admin/customers';
 import { show as showDomain } from '@/routes/admin/domains';
 import { cancel, index, pdf } from '@/routes/admin/invoices';
 import { store as recordPayment } from '@/routes/admin/invoices/payments';
+import { show as showOrder } from '@/routes/admin/orders';
 import { approve, refund, reject } from '@/routes/admin/payments';
 import { decide } from '@/routes/admin/refunds';
 import type { InvoiceDetails, PaymentStatus } from '@/types/billing';
@@ -22,6 +23,7 @@ type RefundTo = 'credit' | 'gateway' | 'outside';
 
 defineProps<{
     invoice: InvoiceDetails;
+    order_id: number | null;
     customer_id: number;
     coupon: string | null;
     order_items: {
@@ -173,6 +175,12 @@ const statusLabels: Record<PaymentStatus, string> = {
                         {{ item.registrar }}
                     </p>
                     <p v-if="coupon">Coupon: {{ coupon }}</p>
+                    <Link
+                        v-if="order_id"
+                        :href="showOrder(order_id)"
+                        class="inline-block underline underline-offset-4"
+                        >Order #{{ order_id }}</Link
+                    >
                 </section>
             </div>
             <div class="min-w-0 space-y-6">

@@ -1,10 +1,17 @@
 <script setup lang="ts">
+import { Link, usePage } from '@inertiajs/vue3';
+import { ShoppingCart } from '@lucide/vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import AccountMenu from '@/components/AccountMenu.vue';
+import HeaderCounts from '@/components/HeaderCounts.vue';
 import HeaderSearch from '@/components/HeaderSearch.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
+import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { home } from '@/routes';
 import type { BreadcrumbItem } from '@/types';
+
+const page = usePage();
 
 withDefaults(
     defineProps<{
@@ -18,7 +25,7 @@ withDefaults(
 
 <template>
     <header
-        class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-6 backdrop-blur-xl transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 supports-[backdrop-filter]:bg-background/70 md:rounded-t-xl md:px-4"
+        class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-card px-4 shadow-xs"
     >
         <div class="flex items-center gap-2">
             <SidebarTrigger class="-ml-1" />
@@ -28,7 +35,19 @@ withDefaults(
         </div>
         <div class="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
             <HeaderSearch />
-            <ThemeToggle class="shrink-0" />
+            <Button
+                v-if="page.props.auth.user.role === 'client'"
+                class="hidden shrink-0 xl:inline-flex"
+                as-child
+            >
+                <Link :href="`${home.url()}#plans`"
+                    ><ShoppingCart aria-hidden="true" /> New order</Link
+                >
+            </Button>
+            <div class="flex shrink-0 items-center">
+                <HeaderCounts />
+                <ThemeToggle class="shrink-0" />
+            </div>
             <AccountMenu />
         </div>
     </header>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronRight } from '@lucide/vue';
+import { ChevronDown } from '@lucide/vue';
 import { reactive, watch } from 'vue';
 import {
     Collapsible,
@@ -9,39 +9,42 @@ import {
 } from '@/components/ui/collapsible';
 import {
     SidebarGroup,
+    SidebarGroupLabel,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    SidebarMenuSub,
-    SidebarMenuSubButton,
-    SidebarMenuSubItem,
     useSidebar,
 } from '@/components/ui/sidebar';
 import { toUrl } from '@/lib/utils';
-import type { NavItem, NavSection } from '@/types';
+import type { NavMenuItem, NavSection } from '@/types';
 
-const props = defineProps<{ home: NavItem; sections: NavSection[] }>();
+const props = defineProps<{ sections: NavSection[] }>();
 
 const page = usePage();
-const { state, isMobile, setOpen } = useSidebar();
+const { isMobile, setOpenMobile } = useSidebar();
 
-/** The page itself, or one below it when no other item fits better. */
-function isActive(item: NavItem): boolean {
+/** How well it fits the page you are on: the page itself, or one below it. */
+function fits(item: NavMenuItem): number {
     const path = page.url.split(/[?#]/)[0];
-    const fits = (href: NavItem['href']) => {
-        const url = toUrl(href).split(/[?#]/)[0];
 
-        return path === url || (url !== '/' && path.startsWith(`${url}/`))
-            ? url.length
-            : 0;
-    };
+    return Math.max(
+        ...[item.href, ...(item.alsoFor ?? [])].map((href) => {
+            const url = toUrl(href).split(/[?#]/)[0];
+
+            return path === url || (url !== '/' && path.startsWith(`${url}/`))
+                ? url.length
+                : 0;
+        }),
+    );
+}
+
+/** Only the one that fits best. */
+function isActive(item: NavMenuItem): boolean {
     const best = Math.max(
-        ...props.sections.flatMap((section) =>
-            section.items.map((other) => fits(other.href)),
-        ),
+        ...props.sections.flatMap((section) => section.items.map(fits)),
     );
 
-    return fits(item.href) > 0 && fits(item.href) === best;
+    return fits(item) > 0 && fits(item) === best;
 }
 
 const open = reactive<Record<string, boolean>>({});
@@ -55,115 +58,82 @@ watch(
                 section.items.some(isActive) ||
                 (open[section.title] ?? !section.isClosed);
         }
+
+        if (isMobile.value) {
+            setOpenMobile(false);
+        }
     },
     { immediate: true },
 );
-
-/** With only icons there is no room for the items, so it opens the menu first. */
-function toggle(title: string, value: boolean): void {
-    if (state.value === 'collapsed' && !isMobile.value) {
-        setOpen(true);
-        open[title] = true;
-    } else {
-        open[title] = value;
-    }
-}
-
-const look =
-    'h-10 font-medium data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:shadow-sm';
 </script>
 
 <template>
-    <SidebarGroup class="px-2 py-0">
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <SidebarMenuButton
-                    as-child
-                    :is-active="page.url.split('?')[0] === toUrl(home.href)"
-                    :tooltip="home.title"
-                    :class="look"
+    <Collapsible
+        v-for="section in sections"
+        :key="section.title"
+        v-model:open="open[section.title]"
+        :disabled="!section.isClosed"
+        as-child
+    >
+        <SidebarGroup class="px-2 py-1">
+            <SidebarGroupLabel
+                class="h-7 text-[0.6875rem] font-semibold tracking-wider text-sidebar-foreground/75 uppercase"
+                :as-child="section.isClosed"
+            >
+                <CollapsibleTrigger
+                    v-if="section.isClosed"
+                    class="w-full hover:text-sidebar-accent-foreground"
                 >
-                    <Link :href="home.href">
-                        <component :is="home.icon" />
-                        <span>{{ home.title }}</span>
-                    </Link>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
-            <template v-for="section in sections" :key="section.title">
-                <SidebarMenuItem v-if="section.isLink">
-                    <SidebarMenuButton
-                        as-child
-                        :is-active="section.items.some(isActive)"
-                        :tooltip="section.title"
-                        :class="look"
+                    {{ section.title }}
+                    <ChevronDown
+                        class="ml-auto transition-transform"
+                        :class="{ '-rotate-90': !open[section.title] }"
+                        aria-hidden="true"
+                    />
+                </CollapsibleTrigger>
+                <template v-else>{{ section.title }}</template>
+            </SidebarGroupLabel>
+            <CollapsibleContent>
+                <SidebarMenu class="gap-0.5">
+                    <SidebarMenuItem
+                        v-for="item in section.items"
+                        :key="item.title"
                     >
-                        <Link :href="section.items[0].href">
-                            <component :is="section.icon" />
-                            <span>{{ section.title }}</span>
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-                <Collapsible
-                    v-else
-                    :open="open[section.title]"
-                    as-child
-                    @update:open="toggle(section.title, $event)"
-                >
-                    <SidebarMenuItem>
-                        <CollapsibleTrigger as-child>
-                            <SidebarMenuButton
-                                :tooltip="section.title"
-                                class="h-10 font-medium"
+                        <SidebarMenuButton
+                            as-child
+                            :is-active="isActive(item)"
+                            :tooltip="item.title"
+                            class="h-9 gap-3 px-2.5 data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:shadow-sm"
+                        >
+                            <Link
+                                :href="item.href"
+                                :aria-current="
+                                    isActive(item) ? 'page' : undefined
+                                "
                             >
-                                <component :is="section.icon" />
-                                <span>{{ section.title }}</span>
-                                <ChevronRight
-                                    class="ml-auto transition-transform"
-                                    :class="{
-                                        'rotate-90': open[section.title],
-                                    }"
-                                    aria-hidden="true"
-                                />
-                            </SidebarMenuButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                            <SidebarMenuSub class="my-1 gap-1">
-                                <SidebarMenuSubItem
-                                    v-for="item in section.items"
-                                    :key="item.title"
+                                <component :is="item.icon" aria-hidden="true" />
+                                <span class="flex-1 truncate">{{
+                                    item.title
+                                }}</span>
+                                <span
+                                    v-if="item.count"
+                                    class="rounded-full bg-red-600 px-1.5 text-xs leading-5 font-semibold text-white tabular-nums group-data-[collapsible=icon]:hidden"
+                                    >{{ item.count
+                                    }}<span class="sr-only">
+                                        {{ item.countOf }}</span
+                                    ></span
                                 >
-                                    <SidebarMenuSubButton
-                                        as-child
-                                        :is-active="isActive(item)"
-                                        class="h-8 data-[active=true]:bg-sidebar-primary data-[active=true]:font-medium data-[active=true]:text-sidebar-primary-foreground"
-                                    >
-                                        <Link
-                                            :href="item.href"
-                                            :aria-current="
-                                                isActive(item)
-                                                    ? 'page'
-                                                    : undefined
-                                            "
-                                        >
-                                            <span class="flex-1 truncate">{{
-                                                item.title
-                                            }}</span>
-                                            <span
-                                                v-if="item.count"
-                                                class="rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white tabular-nums"
-                                                >{{ item.count
-                                                }}<span class="sr-only">
-                                                    {{ item.countOf }}</span
-                                                ></span
-                                            >
-                                        </Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                            </SidebarMenuSub>
-                        </CollapsibleContent>
+                            </Link>
+                        </SidebarMenuButton>
+                        <!-- With only icons: a dot instead of the number. -->
+                        <span
+                            v-if="item.count"
+                            class="pointer-events-none absolute top-1 right-1 hidden size-2 rounded-full bg-red-500 group-data-[collapsible=icon]:block"
+                            aria-hidden="true"
+                        ></span>
                     </SidebarMenuItem>
-                </Collapsible>
-            </template>
-        </SidebarMenu>
-    </SidebarGroup>
+                </SidebarMenu>
+            </CollapsibleContent>
+        </SidebarGroup>
+    </Collapsible>
 </template>

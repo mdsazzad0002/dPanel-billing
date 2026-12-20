@@ -60,6 +60,7 @@ class InvoiceController extends Controller
 
         return Inertia::render('client/invoices/Show', [
             'invoice' => $this->invoiceDetails($invoice),
+            'order_id' => $invoice->order_id,
             // Tries that led to nothing say nothing to the customer.
             'payments' => $invoice->payments()->whereIn('status', [PaymentStatus::Completed, PaymentStatus::Review])->latest('id')->get()
                 ->map(fn (Payment $payment) => [

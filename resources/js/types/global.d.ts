@@ -23,6 +23,7 @@ declare module '@inertiajs/core' {
             tagline: string | null;
             support: { email: string | null; phone: string | null };
             store_categories: PlanCategoryInfo[];
+            sells_domains: boolean;
             brand: Brand;
             auth: Auth;
             unpaid_invoices: number;

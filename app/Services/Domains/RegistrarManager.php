@@ -4,6 +4,7 @@ namespace App\Services\Domains;
 
 use App\Models\RegistrarSetting;
 use App\Models\Tld;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class RegistrarManager
@@ -37,9 +38,19 @@ class RegistrarManager
     /** @return Collection<int, Tld> with prices, in the order of the store */
     public function tldsForSale(): Collection
     {
+        return $this->forSale()->with('prices')->orderBy('sort_order')->orderBy('name')->get()->toBase();
+    }
+
+    public function sellsDomains(): bool
+    {
+        return $this->forSale()->exists();
+    }
+
+    /** @return Builder<Tld> */
+    private function forSale(): Builder
+    {
         $enabled = RegistrarSetting::query()->where('is_enabled', true)->pluck('key')->intersect(array_keys($this->all()));
 
-        return Tld::query()->where('is_active', true)->whereIn('registrar', $enabled)->has('prices')->with('prices')
-            ->orderBy('sort_order')->orderBy('name')->get()->toBase();
+        return Tld::query()->where('is_active', true)->whereIn('registrar', $enabled)->has('prices');
     }
 }

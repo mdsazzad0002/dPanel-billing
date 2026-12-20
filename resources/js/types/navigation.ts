@@ -6,20 +6,25 @@ export type BreadcrumbItem = {
     href: NonNullable<InertiaLinkProps['href']>;
 };
 
-export type NavSection = {
-    title: string;
-    icon: LucideIcon;
-    /** Goes to the first item; the others only tell that you are in it. */
-    isLink?: boolean;
-    /** Not needed every day. */
-    isClosed?: boolean;
-    /** `countOf` says what the number is, for people who do not see it. */
-    items: (NavItem & { count?: number; countOf?: string })[];
-};
-
 export type NavItem = {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: LucideIcon;
     isActive?: boolean;
+};
+
+export type NavMenuItem = NavItem & {
+    icon: LucideIcon;
+    count?: number;
+    /** What the number is, for people who do not see it. */
+    countOf?: string;
+    /** Other pages that belong to it. */
+    alsoFor?: NavItem['href'][];
+};
+
+export type NavSection = {
+    title: string;
+    /** Not needed every day: it opens when you click on the title. */
+    isClosed?: boolean;
+    items: NavMenuItem[];
 };

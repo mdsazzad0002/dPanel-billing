@@ -4,6 +4,7 @@ import { ArrowLeft, Cpu, Disc3, HardDrive, MemoryStick } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import BillingFields from '@/components/BillingFields.vue';
 import InputError from '@/components/InputError.vue';
+import OrderSteps from '@/components/OrderSteps.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -108,6 +109,7 @@ function reload(changes: {
         >
             {{ plan.description }}
         </p>
+        <OrderSteps v-if="!own_hosting" class="mt-6" :current="1" />
 
         <section
             v-if="own_hosting"

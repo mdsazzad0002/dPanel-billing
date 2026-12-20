@@ -5,14 +5,20 @@ import {
     ArrowRight,
     ChevronRight,
     Globe,
+    LifeBuoy,
     Mail,
     Menu,
     Phone,
     Search,
+    ShoppingCart,
     Tags,
+    UserRound,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import AccountMenu from '@/components/AccountMenu.vue';
 import AppLogo from '@/components/AppLogo.vue';
+import HeaderCounts from '@/components/HeaderCounts.vue';
+import StoreDomainSearch from '@/components/StoreDomainSearch.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,6 +39,8 @@ import {
 import { categoryIcons, categoryUrl } from '@/lib/categories';
 import { dashboard, home, login, register } from '@/routes';
 import { search } from '@/routes/domains';
+import { index as orders } from '@/routes/orders';
+import { index as tickets } from '@/routes/tickets';
 
 const page = usePage();
 const year = new Date().getFullYear();
@@ -44,6 +52,14 @@ const hasSupport = computed(
     () => Boolean(support.value?.email) || Boolean(support.value?.phone),
 );
 const plansUrl = `${home.url()}#plans`;
+
+const accountLinks = computed(() => [
+    { title: 'My orders', href: orders(), icon: ShoppingCart },
+    { title: 'Support', href: tickets(), icon: LifeBuoy },
+    page.props.auth.user
+        ? { title: 'Client area', href: dashboard(), icon: UserRound }
+        : { title: 'Client login', href: login(), icon: UserRound },
+]);
 
 const domainLinks = [
     {
@@ -64,18 +80,17 @@ const domainLinks = [
 <template>
     <div class="flex min-h-svh flex-col bg-background text-foreground">
         <ImpersonationBar />
-        <!-- Contact strip: only when the company filled it in. -->
+        <!-- The strip at the top: how to reach the company, and your account. -->
         <div
-            v-if="hasSupport"
-            class="hidden border-b bg-muted/40 text-xs text-muted-foreground sm:block"
+            class="hidden border-b border-sidebar-border bg-sidebar text-xs text-sidebar-foreground md:block"
         >
             <div
-                class="mx-auto flex h-9 w-full max-w-6xl items-center gap-5 px-4 sm:px-6"
+                class="mx-auto flex h-10 w-full max-w-6xl items-center gap-5 px-4 sm:px-6"
             >
                 <a
                     v-if="support.phone"
                     :href="`tel:${support.phone.replace(/[^0-9+]/g, '')}`"
-                    class="flex items-center gap-1.5 hover:text-foreground"
+                    class="flex items-center gap-1.5 hover:text-white"
                 >
                     <Phone class="size-3.5" aria-hidden="true" />
                     {{ support.phone }}
@@ -83,22 +98,36 @@ const domainLinks = [
                 <a
                     v-if="support.email"
                     :href="`mailto:${support.email}`"
-                    class="flex items-center gap-1.5 hover:text-foreground"
+                    class="flex items-center gap-1.5 hover:text-white"
                 >
                     <Mail class="size-3.5" aria-hidden="true" />
                     {{ support.email }}
                 </a>
-                <Link
-                    :href="page.props.auth.user ? dashboard() : login()"
-                    class="ml-auto hover:text-foreground"
-                    >Client area</Link
+                <p v-if="!hasSupport" class="truncate">
+                    {{ page.props.tagline ?? `Welcome to ${page.props.name}` }}
+                </p>
+                <nav
+                    class="ml-auto flex items-center gap-5"
+                    aria-label="Client area"
                 >
+                    <Link
+                        v-for="item in accountLinks"
+                        :key="item.title"
+                        :href="item.href"
+                        class="flex items-center gap-1.5 whitespace-nowrap hover:text-white"
+                    >
+                        <component
+                            :is="item.icon"
+                            class="size-3.5"
+                            aria-hidden="true"
+                        />
+                        {{ item.title }}
+                    </Link>
+                </nav>
             </div>
         </div>
 
-        <header
-            class="sticky top-0 z-30 border-b bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60"
-        >
+        <header class="sticky top-0 z-30 border-b bg-card shadow-xs">
             <div
                 class="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6"
             >
@@ -236,14 +265,16 @@ const domainLinks = [
                     class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"
                     aria-label="Account"
                 >
+                    <StoreDomainSearch
+                        v-if="sellsDomains"
+                        id="header-domain"
+                        class="mr-2 hidden w-56 xl:flex"
+                    />
                     <ThemeToggle />
-                    <Button
-                        v-if="page.props.auth.user"
-                        class="hidden sm:inline-flex"
-                        as-child
-                    >
-                        <Link :href="dashboard()">Dashboard</Link>
-                    </Button>
+                    <template v-if="page.props.auth.user">
+                        <HeaderCounts />
+                        <AccountMenu />
+                    </template>
                     <template v-else>
                         <Button
                             variant="ghost"
@@ -282,6 +313,10 @@ const domainLinks = [
                                 >
                             </div>
                             <nav class="space-y-6 p-5" aria-label="Menu">
+                                <StoreDomainSearch
+                                    v-if="sellsDomains"
+                                    id="menu-domain"
+                                />
                                 <div v-if="categories.length">
                                     <p
                                         class="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase"

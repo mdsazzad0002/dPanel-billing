@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\InvoiceController;
 use App\Http\Controllers\Admin\IpAddressController;
 use App\Http\Controllers\Admin\LoginSettingController;
+use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\RefundController;
@@ -56,6 +57,9 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
     Route::delete('servers/{server}/ip-addresses/{address}', [IpAddressController::class, 'destroy'])->name('servers.ip-addresses.destroy');
     Route::resource('plans', PlanController::class)->except('show');
     Route::resource('coupons', CouponController::class)->except('show');
+
+    Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
 
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Form, Head, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import InvoiceDocument from '@/components/InvoiceDocument.vue';
 import InvoiceStatusBadge from '@/components/InvoiceStatusBadge.vue';
+import OrderSteps from '@/components/OrderSteps.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,10 +18,12 @@ import {
     pay,
     pdf,
 } from '@/routes/invoices';
+import { show as showOrder } from '@/routes/orders';
 import type { InvoiceDetails, PaymentStatus } from '@/types/billing';
 
 const props = defineProps<{
     invoice: InvoiceDetails;
+    order_id: number | null;
     payments: {
         id: number;
         gateway: string;
@@ -77,7 +80,10 @@ const message = computed(() => {
                 <Heading :title="`Invoice ${invoice.number}`" />
                 <InvoiceStatusBadge :invoice="invoice" />
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
+                <Button v-if="order_id" variant="outline" as-child>
+                    <Link :href="showOrder(order_id)">See the order</Link>
+                </Button>
                 <Button variant="outline" as-child>
                     <a
                         :href="pdf.url(invoice.id, { query: { print: 1 } })"
@@ -92,6 +98,10 @@ const message = computed(() => {
             </div>
         </div>
 
+        <OrderSteps
+            v-if="order_id && invoice.status === 'unpaid'"
+            :current="2"
+        />
         <p
             v-if="message"
             role="status"

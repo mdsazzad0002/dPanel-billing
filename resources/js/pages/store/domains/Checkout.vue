@@ -3,6 +3,7 @@ import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, Plus, TriangleAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
+import OrderSteps from '@/components/OrderSteps.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -129,6 +130,7 @@ const fields = [
         >
             Move the domain from your current registrar to us.
         </p>
+        <OrderSteps class="mt-6" :current="1" />
 
         <p
             v-if="availability === 'taken' || availability === 'unknown'"

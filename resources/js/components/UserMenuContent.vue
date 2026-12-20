@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { LogOut, ShieldCheck, UserRound } from '@lucide/vue';
+import { LayoutGrid, LogOut, ShieldCheck, UserRound } from '@lucide/vue';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -8,7 +8,7 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
-import { logout } from '@/routes';
+import { dashboard, logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import { edit as security } from '@/routes/security';
 import type { User } from '@/types';
@@ -32,6 +32,12 @@ defineProps<Props>();
     </DropdownMenuLabel>
     <DropdownMenuSeparator />
     <DropdownMenuGroup>
+        <DropdownMenuItem as-child>
+            <Link class="block w-full cursor-pointer" :href="dashboard()">
+                <LayoutGrid class="mr-2 h-4 w-4" />
+                Dashboard
+            </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem as-child>
             <Link class="block w-full cursor-pointer" :href="edit()">
                 <UserRound class="mr-2 h-4 w-4" />

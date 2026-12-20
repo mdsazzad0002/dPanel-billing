@@ -49,6 +49,7 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
     Route::post('servers/{server}/sync', [ServerSyncController::class, 'store'])->middleware('throttle:10,1')->name('servers.sync.store');
     Route::get('servers/{server}/revoke', [ServerRevokeController::class, 'show'])->name('servers.revoke.show');
     Route::post('servers/{server}/revoke', [ServerRevokeController::class, 'store'])->name('servers.revoke.store');
+    Route::delete('servers/{server}/revoke', [ServerRevokeController::class, 'destroy'])->name('servers.revoke.destroy');
     Route::post('servers/{server}/revoke/move', [ServerRevokeController::class, 'move'])->middleware('throttle:10,1')->name('servers.revoke.move');
     Route::post('servers/{server}/vps-packages', [VpsPackageController::class, 'store'])->name('servers.vps-packages.store');
     Route::put('servers/{server}/vps-packages/{package}', [VpsPackageController::class, 'update'])->name('servers.vps-packages.update');

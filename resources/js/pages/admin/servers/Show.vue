@@ -115,7 +115,7 @@ const figures = computed(() => [
                 class="text-destructive hover:text-destructive dark:text-red-400"
                 as-child
             >
-                <Link :href="revoke(server.id)">Revoke</Link>
+                <Link :href="revoke(server.id)">Remove</Link>
             </Button>
         </PageHeader>
         <ul

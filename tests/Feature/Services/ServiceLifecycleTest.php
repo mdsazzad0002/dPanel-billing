@@ -705,6 +705,44 @@ class ServiceLifecycleTest extends BillingTestCase
         $this->assertNull($service->refresh()->server_id);
     }
 
+    public function test_a_server_that_is_gone_can_be_removed_with_everything_on_it(): void
+    {
+        $this->server->update(['max_accounts' => null]);
+        $service = $this->service();
+        $this->order(user: User::factory()->create())->assertSessionHasNoErrors();
+        $unpaid = Invoice::query()->latest('id')->firstOrFail();
+        $this->calls = [];
+        $this->panelFails(null);
+        Notification::fake();
+        $remove = fn (string $name) => $this->delete(route('admin.servers.revoke.destroy', $this->server), ['confirm_name' => $name]);
+
+        $this->actingAs($this->client);
+        $remove($this->server->name)->assertForbidden();
+        $this->actingAs($this->admin);
+        $remove('Another name')->assertSessionHasErrors('confirm_name');
+        $this->assertSame(ServiceStatus::Active, $service->refresh()->status);
+
+        $remove($this->server->name)->assertSessionHasNoErrors()->assertRedirect(route('admin.servers.index'));
+        $this->assertModelMissing($this->server);
+        $this->assertSame(ServiceStatus::Terminated, $service->refresh()->status);
+        $this->assertFalse($service->canBeRestored());
+        $this->assertSame(InvoiceStatus::Cancelled, $unpaid->refresh()->status);
+        $this->assertCalls([]);
+        Notification::assertNothingSent();
+        $this->get(route('admin.services.show', $service))->assertOk();
+    }
+
+    public function test_a_server_is_not_removed_while_money_waits_on_an_order(): void
+    {
+        $invoice = $this->invoice();
+        $invoice->payments()->create(['gateway' => 'manual', 'reference' => 'TEST-1', 'amount' => 100, 'currency' => $invoice->currency, 'status' => 'review']);
+
+        $this->actingAs($this->admin)->delete(route('admin.servers.revoke.destroy', $this->server), ['confirm_name' => $this->server->name])
+            ->assertSessionHasErrors('confirm_name');
+        $this->assertModelExists($this->server);
+        $this->assertSame(InvoiceStatus::Unpaid, $invoice->refresh()->status);
+    }
+
     public function test_the_login_link_must_be_safe(): void
     {
         $service = $this->service();

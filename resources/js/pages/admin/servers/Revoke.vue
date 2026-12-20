@@ -8,10 +8,11 @@ import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue';
 import TransferStatusBadge from '@/components/TransferStatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index } from '@/routes/admin/servers';
-import { move, store } from '@/routes/admin/servers/revoke';
+import { destroy, move, store } from '@/routes/admin/servers/revoke';
 import { show as showService } from '@/routes/admin/services';
 import type { ServiceRow } from '@/types/service';
 import type { TransferStatus } from '@/types/transfer';
@@ -54,13 +55,13 @@ const control =
 </script>
 
 <template>
-    <Head :title="`Revoke ${server.name}`" />
+    <Head :title="`Remove ${server.name}`" />
 
     <div
         class="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
     >
         <PageHeader
-            :title="`Revoke ${server.name}`"
+            :title="`Remove ${server.name}`"
             description="Take this server out of use in three steps. You can stop after each one."
         >
             <Button variant="outline" as-child>
@@ -243,6 +244,62 @@ const control =
                 >
                     <Spinner v-if="processing" />
                     Remove server
+                </Button>
+            </Form>
+        </section>
+
+        <section
+            v-if="!can_remove"
+            class="rounded-2xl border border-red-500/30 bg-card p-4 shadow-sm sm:p-6"
+            aria-labelledby="remove-now"
+        >
+            <h2 id="remove-now" class="font-medium">
+                Added by mistake, or the server is gone?
+            </h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Remove it now, without moving anything. This cannot be undone:
+            </p>
+            <ul class="mt-3 list-disc space-y-1 pl-5 text-sm">
+                <li v-if="services.length">
+                    {{ services.length }} hosting
+                    {{ services.length === 1 ? 'account is' : 'accounts are' }}
+                    closed here, and the unpaid renewals are cancelled. The
+                    customers get no email and no refund.
+                </li>
+                <li v-if="open_orders">
+                    Unpaid orders for this server are cancelled:
+                    {{ open_orders }}. Other things in the same order are
+                    cancelled too.
+                </li>
+                <li>
+                    The server itself is not asked. If it still exists, the
+                    accounts on it keep working until you delete them there.
+                </li>
+            </ul>
+            <Form
+                v-bind="destroy.form(server.id)"
+                class="mt-4 space-y-4"
+                v-slot="{ errors, processing }"
+            >
+                <div class="grid max-w-sm gap-2">
+                    <Label for="confirm_name" class="leading-normal"
+                        >Type {{ server.name }} to confirm</Label
+                    >
+                    <Input
+                        id="confirm_name"
+                        name="confirm_name"
+                        required
+                        autocomplete="off"
+                    />
+                    <InputError :message="errors.confirm_name" />
+                </div>
+                <Button
+                    type="submit"
+                    variant="destructive"
+                    :disabled="processing"
+                >
+                    <Spinner v-if="processing" />
+                    Remove server and close its hosting
                 </Button>
             </Form>
         </section>

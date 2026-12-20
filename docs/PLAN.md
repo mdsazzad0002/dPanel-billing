@@ -34,6 +34,7 @@ Transfer (7 ডিসেম্বর 2026), শুধু admin-এর জন্�
   আসা mail "Copy new mail" দিয়ে আনা যায়; তাতে website বদলায় না।
 - **User transfer:** hosting আরেক customer-এর নামে দেওয়া। Domain সাথে যায় না।
 - **Server revoke:** নতুন order বন্ধ, সব hosting সরানো, তারপর credential মুছে server বাদ।
+  ভুল করে যোগ করা বা হারিয়ে যাওয়া server নাম লিখে সরাসরি বাদ দেওয়া যায়।
 
 এগুলোও শুধু নকল dPanel দিয়ে test করা।
 

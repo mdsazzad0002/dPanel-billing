@@ -114,6 +114,22 @@ class ServiceManager
         });
     }
 
+    /**
+     * Closes it only here, for a server that is gone or was added by mistake.
+     * The server is not asked, so an account that does exist stays there.
+     */
+    public function forget(Service $service, User $staff, string $note): void
+    {
+        $this->exclusively($service, function (Service $service) use ($staff, $note): void {
+            if ($service->status === ServiceStatus::Terminated) {
+                return;
+            }
+            $this->mustNotMove($service);
+            $this->change($service, ['status' => ServiceStatus::Terminated, 'delete_after' => null, 'vm_id' => null], 'terminated', $staff, $note);
+            $this->cancelUnpaid($service);
+        });
+    }
+
     /** Another plan by the staff, without an invoice. The new price counts from the next cycle. */
     public function changePlan(Service $service, Plan $plan, User $staff): void
     {

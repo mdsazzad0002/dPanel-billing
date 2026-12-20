@@ -148,6 +148,10 @@ The API token is optional. With one that a dPanel administrator made, you also s
 
 The limits of a plan go from here to dPanel, which shows them but does not let anyone change them. This needs a dPanel whose billing API has `save_plan`. On an older one, make the package in dPanel, press **Sync packages** on the server page, and choose that package in the plan.
 
+### Remove a server
+
+Open the server and press **Remove**. Move its hosting to another server there first. Was it added by mistake, or is it gone? Then type its name at the bottom of that page: its hosting is closed here and its unpaid orders are cancelled, without asking the server.
+
 ### Connect a Proxmox server
 
 Add it with an API token. On its page, add the packages, the IP addresses and the cloud-init templates that customers can choose.

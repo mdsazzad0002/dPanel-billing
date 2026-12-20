@@ -241,7 +241,8 @@ class DemoSeeder extends Seeder
         $this->domain($client, 'demo-shop.com', 160);
         $this->domain($client, 'demo-cafe.com.bd', 345);
         $this->unpaidDomain($client, 'demo-blog.xyz', 1);
-        $this->invoice($client, $this->order($client, Currency::BDT, 25000, 12), 'Agency advice, 1 hour', 25000, 12);
+        // Not from the shop, so it has no order.
+        $this->invoice($client, new Order(['status' => OrderStatus::Pending, 'currency' => Currency::BDT]), 'Agency advice, 1 hour', 25000, 12);
 
         $rahim = $this->user('Rahim Demo', 'rahim@demo.test', 120);
         $this->hosting($rahim, 'Starter', 'Dhaka 1', BillingCycle::Monthly, Currency::BDT, 20);

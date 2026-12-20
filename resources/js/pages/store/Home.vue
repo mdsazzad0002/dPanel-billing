@@ -253,7 +253,7 @@ const questions = computed(() => [
                     {{ page.props.name }}
                 </p>
                 <h1
-                    class="text-gradient mt-5 pb-1 text-4xl font-extrabold tracking-tight text-balance break-words sm:text-5xl lg:text-6xl"
+                    class="text-gradient mt-5 pb-3 text-4xl font-extrabold tracking-tight text-balance break-words sm:text-5xl lg:text-6xl"
                 >
                     {{
                         page.props.tagline ||

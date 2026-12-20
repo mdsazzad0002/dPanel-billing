@@ -49,6 +49,9 @@ Phase 7 (8 ডিসেম্বর 2026; LICENSE ও email-এর branding 20 �
 - **Plan-এর সীমা billing থেকে:** storage, website, CPU, email ইত্যাদি plan-এ লিখলে billing
   নিজে dPanel-এ package বানায় ও বদলায় (`POST /api/whmcs/v1/plans/save`, slug `billing_…`)।
   dPanel শুধু দেখায়, বদলাতে দেয় না। আগের dPanel package দিয়েও বিক্রি চলে।
+- **Registrar:** ResellerClub, Namecheap, Name.com, Dynadot ও হাতে; Settings › Domains-এ
+  credential দিয়ে চালু, TLD ধরে বাছাই। Account না থাকলেও search আসল ফল দেখায় (RDAP)।
+- **Order পাতা:** customer ও staff দুজনের, কত দূর এগিয়েছে ও কোথায় আটকেছে সহ।
 - **বাংলা invoice:** PDF-এর library যুক্তাক্ষর বসাতে পারে না, তাই invoice-এ Print আছে।
 - **Installer:** `php artisan billing:install`, নিয়ম [README](../README.md)-তে।
 - **Email-এর চেহারা:** নাম, logo ও রং settings থেকে আসে (`resources/views/vendor/mail`)।
@@ -59,7 +62,8 @@ Refund ও plan-এর সীমা পাঠানোও শুধু নকল
 **এখন যা বাকি**, সবই আসল account বা live server-এর কাজ, code-এর নয়:
 
 1. SSLCommerz ও PayPal-এর sandbox account দিয়ে payment ও refund চালানো।
-2. ResellerClub-এর test account দিয়ে domain register ও renew চালানো।
+2. যে registrar ব্যবহার করবেন (ResellerClub, Namecheap, Name.com বা Dynadot) তার test
+   account দিয়ে domain register ও renew চালানো।
 3. আসল dPanel ও Proxmox server দিয়ে তৈরি, suspend, upgrade ও transfer চালানো।
 4. Live server-এ `billing:install`, cron, SMTP ও credential বসানো, folder-এর permission কমানো।
 

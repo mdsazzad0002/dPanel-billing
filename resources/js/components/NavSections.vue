@@ -58,12 +58,19 @@ watch(
                 section.items.some(isActive) ||
                 (open[section.title] ?? !section.isClosed);
         }
+    },
+    { immediate: true },
+);
 
+// On a phone the menu lies over the page, so it goes away when you have chosen.
+// Not at once: it is made when it opens.
+watch(
+    () => page.url,
+    () => {
         if (isMobile.value) {
             setOpenMobile(false);
         }
     },
-    { immediate: true },
 );
 </script>
 

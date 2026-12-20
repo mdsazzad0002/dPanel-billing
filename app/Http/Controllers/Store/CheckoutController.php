@@ -14,7 +14,6 @@ use App\Models\PlanPrice;
 use App\Services\Billing\BillingException;
 use App\Services\Billing\OrderPlacer;
 use App\Services\Billing\Quote;
-use App\Services\Billing\ServerPicker;
 use App\Support\Countries;
 use App\Support\Currencies;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +26,7 @@ class CheckoutController extends Controller
 {
     use ChoosesCountry;
 
-    public function show(Request $request, Plan $plan, ServerPicker $servers): Response
+    public function show(Request $request, Plan $plan): Response
     {
         $this->mustBeForSale($plan);
         $user = $request->user();
@@ -42,8 +41,6 @@ class CheckoutController extends Controller
 
         return Inertia::render('store/Checkout', [
             'plan' => [...$plan->only(['id', 'name', 'description']), 'limits' => $plan->limits()],
-            // Said before they fill in the form, not after.
-            'own_hosting' => $plan->isVps() ? null : $servers->ownHosting($user),
             // For a VPS the customer chooses the system and may name the server.
             'operating_systems' => $plan->isVps() ? collect($plan->operatingSystems())->map(fn (string $name, string $key) => ['key' => $key, 'name' => $name])->values() : null,
             'prices' => $prices->map(fn (PlanPrice $price) => $price->only(['cycle', 'amount', 'setup_fee'])),
@@ -88,6 +85,6 @@ class CheckoutController extends Controller
     private function mustBeForSale(Plan $plan): void
     {
         $plan->load(['prices', 'servers.packages']);
-        abort_if(! $plan->is_public || ! $plan->canBeMade() || $plan->pricesIn(Currencies::main())->isEmpty(), 404);
+        abort_unless($plan->isForSale(), 404);
     }
 }

@@ -129,7 +129,12 @@ const filters = [
                                 <Link
                                     :href="show(service.id)"
                                     class="font-medium wrap-anywhere underline-offset-4 hover:underline"
-                                    >{{ service.plan_name }}</Link
+                                    >{{ service.plan_name }}
+                                    <span
+                                        class="font-normal text-muted-foreground"
+                                    >
+                                        #{{ service.id }}</span
+                                    ></Link
                                 >
                                 <div class="text-xs text-muted-foreground">
                                     {{ formatDate(service.created_at) }}

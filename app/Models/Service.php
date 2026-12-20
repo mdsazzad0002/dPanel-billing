@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $server_id
  * @property string $external_id
  * @property int|null $panel_user_id
+ * @property string|null $panel_email when it is another one than the customer's own
  * @property int|null $vm_id the virtual machine on Proxmox, until it is deleted
  * @property string|null $os key of the template it was made from
  * @property string|null $hostname
@@ -48,7 +49,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property-read Server|null $server
  * @property-read IpAddress|null $ipAddress
  */
-#[Fillable(['plan_id', 'server_id', 'external_id', 'panel_user_id', 'vm_id', 'os', 'hostname', 'root_password', 'plan_name', 'package_slug', 'cycle', 'currency', 'amount', 'status', 'suspend_reason', 'suspended_for_invoice_id', 'activated_at', 'next_due_at', 'delete_after'])]
+#[Fillable(['plan_id', 'server_id', 'external_id', 'panel_user_id', 'panel_email', 'vm_id', 'os', 'hostname', 'root_password', 'plan_name', 'package_slug', 'cycle', 'currency', 'amount', 'status', 'suspend_reason', 'suspended_for_invoice_id', 'activated_at', 'next_due_at', 'delete_after'])]
 #[Hidden(['root_password'])]
 class Service extends Model
 {
@@ -88,6 +89,12 @@ class Service extends Model
     public function ipAddress(): HasOne
     {
         return $this->hasOne(IpAddress::class);
+    }
+
+    /** The email of its account on dPanel. Needs `user`. */
+    public function panelEmail(): string
+    {
+        return $this->panel_email ?? $this->user->email;
     }
 
     public function isVps(): bool

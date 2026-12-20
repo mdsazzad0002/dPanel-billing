@@ -131,7 +131,7 @@ class ProxmoxProvisioner implements Provisioner
         return now()->toImmutable()->addDays(max(0, (int) config('billing.proxmox.keep_days')));
     }
 
-    public function changeOwner(Service $service, User $to): void
+    public function changeOwner(Service $service, User $to, string $email): void
     {
         $this->client->setConfig($this->vmid($service), ['description' => "{$service->external_id}\n{$to->email}"]);
     }

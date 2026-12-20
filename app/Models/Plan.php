@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\BillingCycle;
 use App\Enums\Currency;
 use App\Enums\PlanCategory;
+use App\Support\Currencies;
 use Database\Factories\PlanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -121,6 +122,12 @@ class Plan extends Model
     public function canBeMade(): bool
     {
         return $this->limits() !== null && (! $this->isVps() || $this->operatingSystems() !== []);
+    }
+
+    /** Needs `prices` and `servers.packages`. */
+    public function isForSale(): bool
+    {
+        return $this->is_public && $this->canBeMade() && $this->pricesIn(Currencies::main())->isNotEmpty();
     }
 
     /** It is sold on Proxmox servers. Needs `servers`. */

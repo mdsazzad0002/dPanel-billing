@@ -46,10 +46,3 @@ export type VpsState = {
     net_in_mb: number;
     net_out_mb: number;
 };
-
-/** The hosting, or the order for it, that a customer has already. */
-export type OwnHosting = {
-    plan_name: string;
-    service_id: number | null;
-    invoice_id: number | null;
-};

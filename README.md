@@ -10,6 +10,7 @@ Sell hosting, virtual servers and domains. It takes the order and the payment, m
 - dPanel hosting and Proxmox virtual servers, on as many servers as you have; the limits of a plan are set here
 - Domains through ResellerClub (LogicBoxes), Namecheap, Name.com, Dynadot or by hand, one for each ending, and a DNS editor
 - A domain search with live results: from the registrar, or from the registries themselves when there is no account yet
+- A cart: several hosting packages and domains in one order and one invoice
 - Orders with their progress, for the customer and for the staff
 - One hosting package for each customer, with what they use of it; others can help with their websites through Shared access in dPanel
 - Taking over accounts, websites and packages that were made on a dPanel server, and removing those you do not want

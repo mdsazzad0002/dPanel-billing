@@ -13,6 +13,7 @@ use App\Models\Service;
 use App\Models\ServiceTransfer;
 use App\Models\Setting;
 use App\Models\Ticket;
+use App\Services\Billing\Cart;
 use App\Services\Domains\RegistrarManager;
 use App\Support\Branding;
 use App\Support\Impersonation;
@@ -60,6 +61,7 @@ class HandleInertiaRequests extends Middleware
             // The store menu shows only the shelves that have something on them.
             'store_categories' => fn () => $this->storeCategories(),
             'sells_domains' => fn () => app(RegistrarManager::class)->sellsDomains(),
+            'cart_count' => fn () => $request->hasSession() ? app(Cart::class)->count() : 0,
             'brand' => Branding::current(),
             'auth' => [
                 'user' => $request->user(),

@@ -24,10 +24,14 @@ final readonly class Quote
         return self::of($price->amount + $price->setup_fee, $price->currency, $country, $coupon);
     }
 
-    /** @param string|null $country of the customer; null when they did not say yet */
-    public static function of(int $subtotal, Currency $currency, ?string $country, ?Coupon $coupon = null): self
+    /**
+     * @param  string|null  $country  of the customer; null when they did not say yet
+     * @param  int|null  $discountable  the part that the coupon is for; null for all of it
+     */
+    public static function of(int $subtotal, Currency $currency, ?string $country, ?Coupon $coupon = null, ?int $discountable = null): self
     {
-        $discount = min($subtotal, $currency->round($coupon?->discountOn($subtotal) ?? 0));
+        $discountable ??= $subtotal;
+        $discount = min($discountable, $currency->round($coupon?->discountOn($discountable) ?? 0));
         ['name' => $taxName, 'rate' => $taxRate] = TaxRate::in($country);
         $tax = $currency->round(intdiv(($subtotal - $discount) * $taxRate + 5000, 10000));
 

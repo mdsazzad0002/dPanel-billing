@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { ShoppingCart } from '@lucide/vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import AccountMenu from '@/components/AccountMenu.vue';
+import CartButton from '@/components/CartButton.vue';
 import HeaderCounts from '@/components/HeaderCounts.vue';
 import HeaderSearch from '@/components/HeaderSearch.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
@@ -45,6 +46,7 @@ withDefaults(
                 >
             </Button>
             <div class="flex shrink-0 items-center">
+                <CartButton v-if="page.props.cart_count" />
                 <HeaderCounts />
                 <ThemeToggle class="shrink-0" />
             </div>

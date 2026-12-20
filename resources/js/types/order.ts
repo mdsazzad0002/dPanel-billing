@@ -35,3 +35,34 @@ export type OrderLine = {
 };
 
 export type OrderInvoice = InvoiceRow & { balance: number };
+
+export type CartLine = { id: string; title: string; amount: number } & (
+    | {
+          type: 'hosting';
+          cycle: string;
+          /** Part of `amount`. */
+          setup_fee: number;
+          prices: { cycle: string; amount: number; setup_fee: number }[];
+          /** Only for a VPS. */
+          operating_systems: { key: string; name: string }[] | null;
+          os: string | null;
+          hostname: string | null;
+      }
+    | {
+          type: 'domain';
+          action: 'register' | 'transfer';
+          years: number;
+          max_years: number;
+          renew_price: number;
+      }
+);
+
+export type CartQuote = {
+    subtotal: number;
+    discount: number;
+    tax_name: string | null;
+    /** Hundredths of a percent. */
+    tax_rate: number;
+    tax: number;
+    total: number;
+};

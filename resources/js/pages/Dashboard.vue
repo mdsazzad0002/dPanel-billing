@@ -322,7 +322,12 @@ const address = computed(() =>
                                     >
                                         <span
                                             class="min-w-0 font-medium break-words"
-                                            >{{ service.plan_name }}</span
+                                            >{{ service.plan_name }}
+                                            <span
+                                                class="font-normal text-muted-foreground"
+                                            >
+                                                #{{ service.id }}</span
+                                            ></span
                                         >
                                         <ServiceStatusBadge
                                             :status="service.status"

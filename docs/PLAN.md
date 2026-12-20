@@ -51,6 +51,9 @@ Phase 7 (8 ডিসেম্বর 2026; LICENSE ও email-এর branding 20 �
   dPanel শুধু দেখায়, বদলাতে দেয় না। আগের dPanel package দিয়েও বিক্রি চলে।
 - **Registrar:** ResellerClub, Namecheap, Name.com, Dynadot ও হাতে; Settings › Domains-এ
   credential দিয়ে চালু, TLD ধরে বাছাই। Account না থাকলেও search আসল ফল দেখায় (RDAP)।
+- **Cart:** একাধিক hosting ও domain এক order ও এক invoice-এ; login-এর আগেও ভরা যায়।
+- **একাধিক hosting:** dPanel এক server-এ এক email-এ একটাই account দেয়। তাই আগে অন্য server,
+  না থাকলে একই mailbox-এর আলাদা email (`name+h12@…`, `services.panel_email`)।
 - **Order পাতা:** customer ও staff দুজনের, কত দূর এগিয়েছে ও কোথায় আটকেছে সহ।
 - **বাংলা invoice:** PDF-এর library যুক্তাক্ষর বসাতে পারে না, তাই invoice-এ Print আছে।
 - **Installer:** `php artisan billing:install`, নিয়ম [README](../README.md)-তে।

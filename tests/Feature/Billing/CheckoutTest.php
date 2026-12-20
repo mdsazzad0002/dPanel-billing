@@ -4,14 +4,15 @@ namespace Tests\Feature\Billing;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\OrderStatus;
-use App\Enums\ServiceStatus;
 use App\Models\Coupon;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Server;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\InvoiceCreated;
+use App\Services\Billing\OrderPlacer;
 use App\Services\Billing\PaymentRecorder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
@@ -45,38 +46,35 @@ class CheckoutTest extends BillingTestCase
         $this->assertSame(0, Order::query()->count());
     }
 
-    public function test_one_customer_has_one_hosting_package(): void
+    public function test_a_customer_can_have_more_hosting(): void
     {
-        $first = $this->invoice();
-        $this->order()->assertSessionHasErrors('order');
-        $this->addServer();
-        $this->order()->assertSessionHasErrors('order');
+        $first = Server::query()->sole();
+        $second = $this->addServer();
+        $servers = fn () => OrderItem::query()->orderBy('id')->pluck('server_id')->all();
 
-        app(PaymentRecorder::class)->cancel($first);
+        // Another server first, where their own email is still free.
         $this->order()->assertSessionHasNoErrors();
+        $this->order()->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $servers());
+        $this->order()->assertSessionHasNoErrors();
+
+        foreach (Invoice::query()->orderBy('id')->get() as $invoice) {
+            $this->actingAs($this->admin)->post(route('admin.invoices.payments.store', $invoice), ['amount' => '1000', 'transaction_id' => "T{$invoice->id}"])->assertSessionHasNoErrors();
+        }
+        $services = $this->client->services()->orderBy('id')->get();
+        [$name, $host] = explode('@', $this->client->email);
+        $this->assertSame([null, null, "{$name}+h{$services[2]->id}@{$host}"], $services->pluck('panel_email')->all());
+        $this->assertSame($this->client->email, $services[0]->panelEmail());
     }
 
-    public function test_the_order_page_shows_the_hosting_a_customer_has_before_the_form(): void
+    public function test_unpaid_orders_cannot_take_every_place(): void
     {
-        $hosting = fn (?array $expected) => $this->actingAs($this->client)->get(route('checkout.show', $this->plan))
-            ->assertOk()->assertInertia(fn ($page) => $page->where('own_hosting', $expected));
-
-        $hosting(null);
-        $invoice = $this->invoice();
-        $hosting(['plan_name' => 'Basic', 'service_id' => null, 'invoice_id' => $invoice->id]);
-
-        app(PaymentRecorder::class)->cancel($invoice);
-        $hosting(null);
-
-        $service = $this->client->services()->create([
-            'server_id' => Server::query()->value('id'), 'plan_id' => $this->plan->id, 'plan_name' => 'Basic',
-            'package_slug' => $this->plan->package_slug, 'external_id' => 'own-1', 'status' => ServiceStatus::Active,
-            'cycle' => 'monthly', 'currency' => 'BDT', 'amount' => 100,
-        ]);
-        $hosting(['plan_name' => 'Basic', 'service_id' => $service->id, 'invoice_id' => null]);
-
-        $service->update(['status' => ServiceStatus::Terminated]);
-        $hosting(null);
+        for ($count = 0; $count < 10; $count++) {
+            app(OrderPlacer::class)->place($this->client, $this->plan, $this->plan->prices()->where('cycle', 'monthly')->firstOrFail(), null, 100000, ['phone' => '1', 'address' => 'a', 'city' => 'b', 'country' => 'BD']);
+        }
+        $this->order()->assertSessionHasErrors('order');
+        app(PaymentRecorder::class)->cancel(Invoice::query()->firstOrFail());
+        $this->order()->assertSessionHasNoErrors();
     }
 
     public function test_full_and_dead_servers_get_no_orders(): void

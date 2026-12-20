@@ -139,7 +139,12 @@ const filters = [
                                         ><Server
                                             class="size-4.5"
                                             aria-hidden="true" /></span
-                                    >{{ service.plan_name }}</Link
+                                    >{{ service.plan_name }}
+                                    <span
+                                        class="font-normal text-muted-foreground"
+                                    >
+                                        #{{ service.id }}</span
+                                    ></Link
                                 >
                             </td>
                             <td

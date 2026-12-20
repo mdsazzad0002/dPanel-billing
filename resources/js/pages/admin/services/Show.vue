@@ -51,6 +51,7 @@ const props = defineProps<{
         package_slug: string;
         external_id: string;
         panel_user_id: number | null;
+        panel_email: string | null;
         suspend_reason: string | null;
         activated_at: string | null;
         delete_after: string | null;
@@ -128,6 +129,9 @@ const billingDetails = computed(() => [
 const accountDetails = computed(() => [
     { label: 'Package', value: props.service.package_slug },
     { label: 'External ID', value: props.service.external_id },
+    ...(props.service.panel_email
+        ? [{ label: 'dPanel email', value: props.service.panel_email }]
+        : []),
     { label: 'dPanel user ID', value: props.service.panel_user_id ?? '–' },
 ]);
 

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3';
-import { Globe, Search } from '@lucide/vue';
+import { Globe, Search, ShoppingCart } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { formatMoney } from '@/lib/format';
 import { home } from '@/routes';
+import { domain as addToCart } from '@/routes/cart';
 import { search } from '@/routes/domains';
 import { show as order } from '@/routes/domains/order';
 import type { Availability } from '@/types/domain';
@@ -266,22 +267,39 @@ const orderLink = (result: Result) =>
                             a year
                         </p>
                     </div>
-                    <Button
-                        size="lg"
-                        class="w-full sm:w-auto"
-                        :variant="
-                            exact.availability === 'taken'
-                                ? 'outline'
-                                : 'default'
-                        "
-                        as-child
-                    >
-                        <Link :href="orderLink(exact)">{{
-                            exact.availability === 'taken'
-                                ? 'Transfer it to us'
-                                : 'Order this domain'
-                        }}</Link>
-                    </Button>
+                    <div class="flex w-full gap-2 sm:w-auto">
+                        <Button
+                            size="lg"
+                            class="flex-1"
+                            :variant="
+                                exact.availability === 'taken'
+                                    ? 'outline'
+                                    : 'default'
+                            "
+                            as-child
+                        >
+                            <Link :href="orderLink(exact)">{{
+                                exact.availability === 'taken'
+                                    ? 'Transfer it to us'
+                                    : 'Order this domain'
+                            }}</Link>
+                        </Button>
+                        <Button variant="outline" class="h-10 px-3.5" as-child>
+                            <Link
+                                :href="addToCart()"
+                                :data="{
+                                    name: exact.name,
+                                    action: offer(exact)?.action,
+                                }"
+                                as="button"
+                                preserve-scroll
+                                preserve-state
+                                title="Add to cart"
+                                :aria-label="`Add ${exact.name} to the cart`"
+                                ><ShoppingCart aria-hidden="true"
+                            /></Link>
+                        </Button>
+                    </div>
                 </div>
                 <p
                     v-else-if="!exact.price && exact.availability !== 'taken'"
@@ -361,6 +379,25 @@ const orderLink = (result: Result) =>
                                             : 'Order'
                                     }}</Link
                                 >
+                            </Button>
+                            <Button
+                                variant="outline"
+                                class="shrink-0 px-3"
+                                as-child
+                            >
+                                <Link
+                                    :href="addToCart()"
+                                    :data="{
+                                        name: item.name,
+                                        action: offer(item)?.action,
+                                    }"
+                                    as="button"
+                                    preserve-scroll
+                                    preserve-state
+                                    title="Add to cart"
+                                    :aria-label="`Add ${item.name} to the cart`"
+                                    ><ShoppingCart aria-hidden="true"
+                                /></Link>
                             </Button>
                         </template>
                     </li>

@@ -9,6 +9,8 @@ const props = defineProps<{
     profile: Record<string, string | null> | null;
     countries: string[];
     errors: Record<string, string | undefined>;
+    /** Registrars want more than an invoice. */
+    forDomain?: boolean;
 }>();
 
 const emit = defineEmits<{ country: [code: string] }>();
@@ -19,9 +21,15 @@ const sortedCountries = computed(() =>
         .sort((a, b) => a.name.localeCompare(b.name)),
 );
 
-const fields = [
+const fields = computed(() => [
     { name: 'company', label: 'Company (optional)', auto: 'organization' },
-    { name: 'phone', label: 'Phone', auto: 'tel', required: true },
+    {
+        name: 'phone',
+        label: props.forDomain ? 'Phone, with country code' : 'Phone',
+        auto: 'tel',
+        required: true,
+        placeholder: props.forDomain ? '+880 1700-000000' : undefined,
+    },
     {
         name: 'address',
         label: 'Address',
@@ -34,9 +42,14 @@ const fields = [
         label: 'State or region (optional)',
         auto: 'address-level1',
     },
-    { name: 'postcode', label: 'Postcode (optional)', auto: 'postal-code' },
+    {
+        name: 'postcode',
+        label: props.forDomain ? 'Postcode' : 'Postcode (optional)',
+        auto: 'postal-code',
+        required: props.forDomain,
+    },
     { name: 'tax_number', label: 'Tax number (optional)', auto: 'off' },
-];
+]);
 </script>
 
 <template>
@@ -52,6 +65,7 @@ const fields = [
                 :name="field.name"
                 :default-value="profile?.[field.name] ?? undefined"
                 :autocomplete="field.auto"
+                :placeholder="field.placeholder"
                 :required="field.required"
             />
             <InputError :message="errors[field.name]" />

@@ -8,6 +8,7 @@ use App\Http\Controllers\Client\OrderController;
 use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\ServiceController;
 use App\Http\Controllers\Client\TicketController;
+use App\Http\Controllers\Store\CartController;
 use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\DomainCheckoutController;
 use App\Http\Controllers\Store\DomainSearchController;
@@ -18,7 +19,19 @@ Route::get('/', HomeController::class)->name('home');
 // Every search asks the registrars.
 Route::get('domains/search', DomainSearchController::class)->middleware('throttle:20,1')->name('domains.search');
 
+Route::middleware('throttle:60,1')->name('cart.')->group(function () {
+    Route::get('cart', [CartController::class, 'index'])->name('index');
+    Route::post('cart/plans/{plan}', [CartController::class, 'plan'])->name('plan');
+    Route::post('cart/domains', [CartController::class, 'domain'])->name('domain');
+    Route::put('cart/{item}', [CartController::class, 'update'])->where('item', '[a-z0-9]{8}')->name('update');
+    Route::delete('cart/{item}', [CartController::class, 'destroy'])->where('item', '[a-z0-9]{8}')->name('destroy');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('checkout', [CartController::class, 'checkout'])->middleware('throttle:60,1')->name('cart.checkout');
+    // A second click waits for the first, and then finds an empty cart.
+    Route::post('checkout', [CartController::class, 'place'])->middleware('throttle:10,1')->block(90, 30)->name('cart.place');
+
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('search', SearchController::class)->middleware('throttle:120,1')->name('search');

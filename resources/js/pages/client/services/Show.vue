@@ -42,6 +42,8 @@ import type { ServiceUsage as ServiceUsageData } from '@/types/usage';
 const props = defineProps<{
     service: CustomerServiceRow & {
         limits: PackageLimits | null;
+        /** Only when it is not the customer's own. */
+        panel_email: string | null;
         suspend_reason: string | null;
         delete_after: string | null;
     };
@@ -202,6 +204,9 @@ const tabs = computed(() =>
                             class="text-xl font-semibold tracking-tight break-words"
                         >
                             {{ service.plan_name }}
+                            <span class="font-normal text-muted-foreground">
+                                #{{ service.id }}</span
+                            >
                         </h1>
                         <ServiceStatusBadge
                             :status="service.status"
@@ -237,6 +242,16 @@ const tabs = computed(() =>
                     </Button>
                 </div>
             </div>
+            <p
+                v-if="service.panel_email && service.has_panel"
+                class="border-t px-5 py-3 text-sm wrap-anywhere text-muted-foreground sm:px-6"
+            >
+                The control panel knows this hosting by the email
+                <span class="font-medium text-foreground">{{
+                    service.panel_email
+                }}</span
+                >. The button above logs you in without it.
+            </p>
             <dl class="grid gap-5 border-t p-5 text-sm sm:grid-cols-3 sm:px-6">
                 <div>
                     <dt class="text-muted-foreground">Price</dt>

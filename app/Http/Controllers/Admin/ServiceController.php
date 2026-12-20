@@ -78,7 +78,7 @@ class ServiceController extends Controller
         return Inertia::render('admin/services/Show', [
             'service' => [
                 ...$this->serviceRow($service),
-                ...$service->only(['package_slug', 'external_id', 'panel_user_id', 'suspend_reason']),
+                ...$service->only(['package_slug', 'external_id', 'panel_user_id', 'panel_email', 'suspend_reason']),
                 'activated_at' => $service->activated_at?->toIso8601String(),
                 'delete_after' => $service->delete_after?->toIso8601String(),
             ],

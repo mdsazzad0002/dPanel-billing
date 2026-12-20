@@ -2,9 +2,9 @@
 
 namespace App\Services\Billing;
 
+use App\Enums\OrderItemKind;
+use App\Enums\OrderStatus;
 use App\Enums\ServerStatus;
-use App\Enums\ServerType;
-use App\Enums\ServiceStatus;
 use App\Models\OrderItem;
 use App\Models\Plan;
 use App\Models\Server;
@@ -14,21 +14,28 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Finds the server for a new order before anyone pays. dPanel allows one
- * account per email on a server, so a customer never gets the same one twice.
+ * account per email on a server, so more hosting of one customer goes to
+ * another server, or gets an email of its own there.
  * A Proxmox server needs a free address in its pool for every new VPS.
  */
 class ServerPicker
 {
+    /** Unpaid orders keep their place on a server, so nobody can take them all. */
+    private const MOST_UNPAID = 10;
+
     /** Call it in a transaction: the rows stay locked until the order is saved. */
     public function pick(Plan $plan, User $user): Server
     {
         // Two orders at the same moment wait for each other.
         User::query()->whereKey($user->id)->lockForUpdate()->first();
-        if (! $plan->isVps() && $this->hasHosting($user)) {
-            throw new BillingException(__('You already have hosting, or an order for it that is not paid. Each customer has one hosting package: upgrade it, or cancel the order first. Others can help with your websites through Shared access in the control panel.'));
+        $unpaid = OrderItem::query()->where('kind', OrderItemKind::New)
+            ->whereHas('order', fn (Builder $query) => $query->where('user_id', $user->id)->where('status', OrderStatus::Pending))->count();
+        if ($unpaid >= self::MOST_UNPAID) {
+            throw new BillingException(__('You have many orders that are not paid yet. Pay or cancel them first.'));
         }
         $servers = $plan->servers()->where('is_active', true)->where('status', '!=', ServerStatus::Down)
             ->whereHas('packages', fn (Builder $query) => $query->where('slug', $plan->package_slug))
@@ -39,55 +46,26 @@ class ServerPicker
 
         $withRoom = $servers->filter(fn (Server $server) => ($server->max_accounts === null || $accounts[$server->id] < $server->max_accounts)
             && (! $server->isProxmox() || $this->freeAddresses($server) > 0));
-        $server = $withRoom->reject(fn (Server $server) => ! $server->isProxmox() && $own->contains($server->id))
-            ->sortBy(fn (Server $server) => $accounts[$server->id])->first();
 
-        return $server ?? throw new BillingException($withRoom->isEmpty()
-            ? __('This plan is sold out right now. Please try again later.')
-            : __('You already have hosting, or an unpaid order, on the server of this plan. Pay or cancel that order first, upgrade the hosting you have, or contact us to get closed hosting back.'));
-    }
-
-    /** One person has one hosting package, on whatever server. Closed hosting and virtual servers do not count. */
-    public function hasHosting(User $user, ?Service $except = null): bool
-    {
-        return $this->hosting($user)->when($except, fn (Builder $query, Service $service) => $query->whereKeyNot($service->id))->exists()
-            || $this->hostingOrders($user)->exists();
+        // Rather a server where the customer has no account yet: there they can use their own email.
+        return $withRoom->sortBy([
+            fn (Server $a, Server $b) => (! $a->isProxmox() && $own->contains($a->id)) <=> (! $b->isProxmox() && $own->contains($b->id)),
+            fn (Server $a, Server $b) => $accounts[$a->id] <=> $accounts[$b->id],
+        ])->first() ?? throw new BillingException(__('This plan is sold out right now. Please try again later.'));
     }
 
     /**
-     * What keeps the customer from ordering hosting, with the page where they
-     * can upgrade or cancel it.
-     *
-     * @return array{plan_name: string, service_id: int|null, invoice_id: int|null}|null `OwnHosting` in resources/js/types/service.ts
+     * The email for the account of this hosting on a server: the customer's
+     * own, or when they have an account with it there already, one that comes
+     * in the same mailbox (`name+h12@example.com`). Null for their own.
      */
-    public function ownHosting(User $user): ?array
+    public function panelEmail(Service $service, User $user, int $serverId): ?string
     {
-        $service = $this->hosting($user)->latest('id')->first();
-        if ($service !== null) {
-            return ['plan_name' => $service->plan_name, 'service_id' => $service->id, 'invoice_id' => null];
-        }
-        $item = $this->hostingOrders($user)->latest('id')->first();
+        $isTaken = Service::query()->whereKeyNot($service->id)->where('user_id', $user->id)->where('server_id', $serverId)->whereNull('panel_email')->where(Service::onServer(...))->exists()
+            || ServiceTransfer::holdingPlace()->where('service_id', '!=', $service->id)->where('user_id', $user->id)->where('extra_server_id', $serverId)
+                ->whereHas('service', fn (Builder $query) => $query->whereNull('panel_email'))->exists();
 
-        return $item === null ? null : [
-            'plan_name' => $item->plan_name,
-            'service_id' => null,
-            'invoice_id' => $user->invoices()->where('order_id', $item->order_id)->value('id'),
-        ];
-    }
-
-    /** @return Builder<Service> */
-    private function hosting(User $user): Builder
-    {
-        return Service::query()->where('user_id', $user->id)->where('status', '!=', ServiceStatus::Terminated)
-            ->whereHas('server', fn (Builder $query) => $query->where('type', ServerType::Dpanel));
-    }
-
-    /** @return Builder<OrderItem> orders that have not made their hosting yet */
-    private function hostingOrders(User $user): Builder
-    {
-        return OrderItem::holdingPlace()->whereNull('service_id')
-            ->whereHas('server', fn (Builder $query) => $query->where('type', ServerType::Dpanel))
-            ->whereHas('order', fn (Builder $query) => $query->where('user_id', $user->id));
+        return $isTaken ? Str::beforeLast($user->email, '@')."+h{$service->id}@".Str::afterLast($user->email, '@') : null;
     }
 
     /**

@@ -66,6 +66,8 @@ class ServiceController extends Controller
             'service' => [
                 ...$this->customerServiceRow($service),
                 'limits' => $limits($service->package_slug),
+                // Only when it is not the customer's own.
+                'panel_email' => $service->panel_email,
                 'suspend_reason' => $service->status === ServiceStatus::Suspended ? $service->suspend_reason : null,
                 'delete_after' => $service->status === ServiceStatus::Terminated ? $service->delete_after?->toIso8601String() : null,
             ],

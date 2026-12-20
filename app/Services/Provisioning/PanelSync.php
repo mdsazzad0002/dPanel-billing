@@ -9,7 +9,6 @@ use App\Models\Server;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\Billing\BillingException;
-use App\Services\Billing\ServerPicker;
 use App\Support\Currencies;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -32,8 +31,6 @@ use Illuminate\Support\Str;
  */
 class PanelSync
 {
-    public function __construct(private readonly ServerPicker $picker) {}
-
     /** @return Inventory */
     public function inventory(Server $server): array
     {
@@ -167,10 +164,6 @@ class PanelSync
             $externalId = $account['external_id'] ?? 'billing-'.Str::lower((string) Str::ulid());
             if (Service::query()->where('external_id', $externalId)->orWhere(fn ($query) => $query->where('server_id', $server->id)->where('panel_user_id', $account['user_id'])->where(Service::onServer(...)))->exists()) {
                 throw new BillingException(__('This account is in billing already.'));
-            }
-            $customer = User::query()->where('email', Str::lower($account['email']))->first();
-            if ($customer !== null && $this->picker->hasHosting($customer)) {
-                throw new BillingException(__('This customer already has hosting. Each customer has one hosting package.'));
             }
             $suspended = (new DpanelClient($server))->adopt($account['user_id'], $account['email'], $externalId, $plan->package_slug);
 

@@ -24,6 +24,7 @@ declare module '@inertiajs/core' {
             support: { email: string | null; phone: string | null };
             store_categories: PlanCategoryInfo[];
             sells_domains: boolean;
+            cart_count: number;
             brand: Brand;
             auth: Auth;
             unpaid_invoices: number;

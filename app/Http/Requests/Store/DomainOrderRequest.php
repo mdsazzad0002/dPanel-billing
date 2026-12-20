@@ -43,13 +43,20 @@ class DomainOrderRequest extends OrderRequest
         return ['nameservers.required' => __('Give 2 to 6 different nameservers, like ns1.example.com.')];
     }
 
+    /** @return list<string> that do not exist yet */
+    protected function newDomains(): array
+    {
+        $name = $this->input('name');
+
+        return $this->input('action') === 'register' && is_string($name) ? [$name] : [];
+    }
+
     /** @param list<string> $value cleaned */
     private function checkNameservers(string $attribute, array $value, Closure $fail): void
     {
-        $name = $this->input('name');
         if (! Nameservers::areValid($value)) {
             $fail($this->messages()['nameservers.required']);
-        } elseif ($this->input('action') === 'register' && is_string($name) && str_contains(implode(' ', $value).' ', '.'.strtolower($name).' ')) {
+        } elseif (array_any($this->newDomains(), fn (string $name) => str_contains(implode(' ', $value).' ', '.'.strtolower($name).' '))) {
             // The registry knows no address of a server in a domain that does not exist yet.
             $fail(__('A new domain cannot start with nameservers of its own.'));
         }

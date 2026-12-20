@@ -14,6 +14,8 @@ use App\Models\Tld;
 use App\Models\User;
 use App\Notifications\InvoiceCreated;
 use App\Services\Billing\BillingException;
+use App\Services\Billing\CartLine;
+use App\Services\Billing\CartOrderer;
 use App\Services\Billing\InvoiceMaker;
 use App\Services\Billing\Quote;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +26,7 @@ class DomainOrderer
     /** No registry sells more than ten years ahead. */
     private const MOST_YEARS = 10;
 
-    public function __construct(private readonly InvoiceMaker $invoices, private readonly DomainSearch $search) {}
+    public function __construct(private readonly InvoiceMaker $invoices, private readonly CartOrderer $orders) {}
 
     /** Null when we do not sell that. A transfer is always one year. */
     public function quote(Tld $tld, DomainAction $action, int $years, Currency $currency, ?string $country): ?Quote
@@ -47,45 +49,10 @@ class DomainOrderer
     {
         $tld = $name->tld ?? throw new BillingException(__('We do not sell this ending.'));
         $action = $authCode === null ? DomainAction::Register : DomainAction::Transfer;
-        $found = $this->search->check($name->label, collect([$tld]), fresh: true)[$tld->name];
-        if ($action === DomainAction::Register && ! $found->canBeOrdered()) {
-            throw new BillingException(__('This domain cannot be registered now. Search again.'));
-        }
+        $quote = $this->quote($tld, $action, $years, $currency, $details['country'] ?? null) ?? throw new BillingException(__('This is not possible now.'));
+        $line = CartLine::domain($name, $action, $years, $quote->subtotal, 'domain');
 
-        $invoice = DB::transaction(function () use ($user, $name, $tld, $action, $years, $currency, $nameservers, $authCode, $details, $expectedTotal): Invoice {
-            User::query()->lockForUpdate()->findOrFail($user->id);
-            $domain = $name->toString();
-            if (Domain::query()->where('claim', $domain)->exists()) {
-                throw new BillingException(__('This domain is already with us.'));
-            }
-            $isOrdered = DomainOrder::query()->where('name', $domain)->tap(DomainOrder::open(...))
-                ->whereHas('order', fn ($query) => $query->where('user_id', $user->id))
-                ->where(fn ($query) => $query->whereNull('domain_id')->orWhereHas('domain', fn ($query) => $query->where('status', '!=', DomainStatus::Closed)))
-                ->exists();
-            if ($isOrdered) {
-                throw new BillingException(__('You have already ordered this domain. Look at your invoices.'));
-            }
-            $quote = $this->agreed($this->quote($tld, $action, $years, $currency, $details['country'] ?? null), $expectedTotal);
-            $user->profile()->updateOrCreate([], $details);
-
-            $order = $user->orders()->create(['status' => OrderStatus::Pending, 'currency' => $currency, 'total' => $quote->total]);
-            $order->domainOrders()->create([
-                'tld_id' => $tld->id,
-                'action' => $action,
-                'name' => $domain,
-                'registrar' => $tld->registrar,
-                'years' => $years,
-                'amount' => $quote->subtotal,
-                'nameservers' => $nameservers,
-                'contact' => ['name' => $user->name, 'email' => $user->email, ...$details],
-                'auth_code' => $authCode,
-            ]);
-
-            return $this->invoices->make($user, $order, $quote, [$this->line($action, $domain, $years, $quote)], $details);
-        });
-        $user->notify(new InvoiceCreated($invoice));
-
-        return $invoice;
+        return $this->orders->place($user, [$line], $currency, null, $expectedTotal, $details, $nameservers, $authCode === null ? [] : ['domain' => $authCode]);
     }
 
     /** @return array<int, Quote> by years; empty when it cannot be renewed now */

@@ -20,7 +20,7 @@ class DpanelProvisioner implements Provisioner
 
     public function provision(Service $service): ?int
     {
-        return $this->client->provision($service->external_id, $service->user->name, $service->user->email, $service->package_slug)['user_id'];
+        return $this->client->provision($service->external_id, $service->user->name, $service->panelEmail(), $service->package_slug)['user_id'];
     }
 
     public function changePackage(Service $service, string $package): void
@@ -57,10 +57,10 @@ class DpanelProvisioner implements Provisioner
         return is_string($deleteAfter) ? Date::parse($deleteAfter)->utc()->toImmutable() : null;
     }
 
-    public function changeOwner(Service $service, User $to): void
+    public function changeOwner(Service $service, User $to, string $email): void
     {
         // For an account it knows, dPanel only changes what is different.
-        $this->client->provision($service->external_id, $to->name, $to->email, $service->package_slug);
+        $this->client->provision($service->external_id, $to->name, $email, $service->package_slug);
     }
 
     public function loginUrl(Service $service): string

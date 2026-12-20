@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { categoryAnchor, categoryIcons } from '@/lib/categories';
 import { cycleLabels, formatMoney, formatStorage } from '@/lib/format';
 import { dashboard, home, register } from '@/routes';
+import { plan as addToCart } from '@/routes/cart';
 import { show as checkout } from '@/routes/checkout';
 import { search } from '@/routes/domains';
 import type { PackageLimits, PlanCategoryInfo, StorePlan } from '@/types/plan';
@@ -681,25 +682,47 @@ const questions = computed(() => [
                             </p>
                         </div>
 
-                        <Button
-                            size="lg"
-                            class="mt-6 h-11 w-full"
-                            :variant="plan.is_featured ? 'default' : 'outline'"
-                            as-child
-                        >
-                            <Link
-                                :href="
-                                    checkout(plan.id, {
-                                        query: {
-                                            currency,
-                                            cycle: plan.cycle.value,
-                                        },
-                                    })
+                        <div class="mt-6 flex gap-2">
+                            <Button
+                                size="lg"
+                                class="h-11 flex-1"
+                                :variant="
+                                    plan.is_featured ? 'default' : 'outline'
                                 "
-                                :aria-label="`Order ${plan.name}`"
-                                >Order now <ArrowRight aria-hidden="true"
-                            /></Link>
-                        </Button>
+                                as-child
+                            >
+                                <Link
+                                    :href="
+                                        checkout(plan.id, {
+                                            query: {
+                                                currency,
+                                                cycle: plan.cycle.value,
+                                            },
+                                        })
+                                    "
+                                    :aria-label="`Order ${plan.name}`"
+                                    >Order now <ArrowRight aria-hidden="true"
+                                /></Link>
+                            </Button>
+                            <Button
+                                size="lg"
+                                variant="outline"
+                                class="h-11 px-3.5"
+                                as-child
+                            >
+                                <Link
+                                    :href="addToCart(plan.id)"
+                                    :data="{ cycle: plan.cycle.value }"
+                                    as="button"
+                                    preserve-scroll
+                                    title="Add to cart"
+                                    :aria-label="`Add ${plan.name} to the cart`"
+                                    ><ShoppingCart
+                                        class="size-5"
+                                        aria-hidden="true"
+                                /></Link>
+                            </Button>
+                        </div>
 
                         <ul class="mt-8 space-y-3 border-t pt-6 text-sm">
                             <li

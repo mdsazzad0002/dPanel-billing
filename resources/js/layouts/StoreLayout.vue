@@ -17,10 +17,12 @@ import {
 import { computed } from 'vue';
 import AccountMenu from '@/components/AccountMenu.vue';
 import AppLogo from '@/components/AppLogo.vue';
+import CartButton from '@/components/CartButton.vue';
 import HeaderCounts from '@/components/HeaderCounts.vue';
 import StoreDomainSearch from '@/components/StoreDomainSearch.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Button } from '@/components/ui/button';
+import { Toaster } from '@/components/ui/sonner';
 import {
     NavigationMenu,
     NavigationMenuContent,
@@ -265,11 +267,14 @@ const domainLinks = [
                     class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2"
                     aria-label="Account"
                 >
+                    <!-- Only for guests: next to the account buttons it leaves no
+                         room for the name of the company. -->
                     <StoreDomainSearch
-                        v-if="sellsDomains"
+                        v-if="sellsDomains && !page.props.auth.user"
                         id="header-domain"
                         class="mr-2 hidden w-56 xl:flex"
                     />
+                    <CartButton />
                     <ThemeToggle />
                     <template v-if="page.props.auth.user">
                         <HeaderCounts />
@@ -526,5 +531,6 @@ const domainLinks = [
                 </p>
             </div>
         </footer>
+        <Toaster />
     </div>
 </template>

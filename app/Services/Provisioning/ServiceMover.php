@@ -108,9 +108,6 @@ class ServiceMover
             if (! $this->targets($from, $service->package_slug)->contains($to)) {
                 throw new BillingException(__(':server cannot take this hosting: it is not active, or it does not have the package :package.', ['server' => $to->name, 'package' => $service->package_slug]));
             }
-            if ($this->picker->serversOf($service->user, $service)->contains($to->id)) {
-                throw new BillingException(__('The customer already has an account on :server.', ['server' => $to->name]));
-            }
             // An account it left there before is used again.
             $service->transfers()->where('extra_server_id', $to->id)->update(['extra_server_id' => null]);
             if (! $this->picker->hasRoom($to)) {
@@ -160,7 +157,10 @@ class ServiceMover
                 $to->provisioner()->changePackage($service, $service->package_slug);
             }
             DB::transaction(function () use ($service, $transfer, $to, $staff): void {
-                $service->update(['server_id' => $to->id, 'panel_user_id' => $transfer->panel_user_id]);
+                $service->update([
+                    'server_id' => $to->id, 'panel_user_id' => $transfer->panel_user_id,
+                    'panel_email' => $transfer->panel_email === null || strcasecmp($transfer->panel_email, $service->user->email) === 0 ? null : $transfer->panel_email,
+                ]);
                 // This is what holds the place on a server.
                 $service->orderItems()->where('kind', OrderItemKind::New)->update(['server_id' => $to->id]);
                 $transfer->update(['status' => TransferStatus::Completed, 'extra_server_id' => $transfer->from_server_id, 'finished_at' => now()]);
@@ -271,12 +271,14 @@ class ServiceMover
         $this->services->exclusively($transfer->service, function (Service $service) use ($transfer): void {
             $this->mustHaveStatus($transfer, TransferStatus::Running);
             $client = $this->to($transfer);
-            $account = $client->provision($service->external_id, $service->user->name, $service->user->email, $transfer->package_slug);
+            // An email of its own is free on every server.
+            $email = $service->panel_email ?? $this->picker->panelEmail($service, $service->user, $transfer->to_server_id) ?? $service->user->email;
+            $account = $client->provision($service->external_id, $service->user->name, $email, $transfer->package_slug);
             if ($account['delete_after'] !== null) {
                 // It left this account here before. An older dPanel would still delete it.
                 $client->unsuspend($service->external_id);
             }
-            $this->save($transfer, ['panel_user_id' => $account['user_id'], 'panel_email' => $account['email'] ?? $service->user->email]);
+            $this->save($transfer, ['panel_user_id' => $account['user_id'], 'panel_email' => $account['email'] ?? $email]);
         });
     }
 

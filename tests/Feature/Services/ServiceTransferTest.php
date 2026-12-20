@@ -15,6 +15,7 @@ use App\Models\ServiceTransfer;
 use App\Models\User;
 use App\Notifications\ServiceChanged;
 use App\Notifications\ServiceNeedsAttention;
+use App\Services\Billing\ServerPicker;
 use App\Services\Billing\ServiceRenewer;
 use App\Services\Provisioning\ServiceMover;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -328,14 +329,15 @@ class ServiceTransferTest extends BillingTestCase
         $this->post(route('admin.transfers.confirm', $transfer), ['checked' => '1'])->assertSessionHasErrors('service');
     }
 
-    public function test_the_customer_cannot_order_on_either_server_until_the_old_account_is_deleted(): void
+    public function test_new_hosting_gets_an_email_of_its_own_until_the_old_account_is_deleted(): void
     {
         $this->confirm($this->work($this->start()));
-        // Closed hosting does not stop a new order, its account on the server does.
+        $email = fn () => app(ServerPicker::class)->panelEmail(new Service, $this->client, $this->old->id);
         $this->service->refresh()->update(['status' => ServiceStatus::Terminated, 'delete_after' => now()->addDays(90)]);
 
-        $this->order()->assertSessionHasErrors('order');
+        $this->assertNotNull($email());
         $this->travel(33)->days();
+        $this->assertNull($email());
         $this->order()->assertSessionHasNoErrors();
         $this->assertSame($this->old->id, OrderItem::query()->latest('id')->value('server_id'));
     }
@@ -522,8 +524,6 @@ class ServiceTransferTest extends BillingTestCase
         $this->new->packages()->update(['slug' => 'other']);
         $refused();
         $this->new->packages()->update(['slug' => 'starter']);
-        $this->hosting($this->client)->orderItems()->update(['server_id' => $this->new->id]);
-        $refused();
         $this->service->update(['status' => ServiceStatus::Suspended]);
         $refused();
         $this->assertDatabaseCount('service_transfers', 0);
@@ -568,9 +568,36 @@ class ServiceTransferTest extends BillingTestCase
         $this->actingAs($to)->get(route('services.show', $this->service))->assertOk();
 
         // The place on the server went with it.
-        $this->new->update(['is_active' => false]);
-        $this->order(user: $to)->assertSessionHasErrors('order');
-        $this->order(user: $this->client)->assertSessionHasNoErrors();
+        $email = fn (User $user) => app(ServerPicker::class)->panelEmail(new Service, $user, $this->old->id);
+        $this->assertNotNull($email($to));
+        $this->assertNull($email($this->client));
+    }
+
+    public function test_a_second_account_on_a_server_has_an_email_of_its_own(): void
+    {
+        $to = User::factory()->create();
+        $this->hosting($to);
+        [$name, $host] = explode('@', $to->email);
+        $alias = "{$name}+h{$this->service->id}@{$host}";
+
+        $this->post(route('admin.services.owner', $this->service), ['email' => $to->email])->assertSessionHasNoErrors();
+        $this->assertSame($alias, $this->service->refresh()->panel_email);
+        $this->assertSame($alias, $this->panels['old.test']['accounts'][$this->service->external_id]['email']);
+
+        // It keeps that email when it moves.
+        $this->confirm($this->work($this->start()));
+        $this->assertSame($alias, $this->service->refresh()->panel_email);
+        $this->assertSame($alias, $this->panels['new.test']['accounts'][$this->service->external_id]['email']);
+    }
+
+    public function test_hosting_moves_to_a_server_where_the_customer_has_an_account(): void
+    {
+        $this->hosting($this->client)->update(['server_id' => $this->new->id]);
+        $this->confirm($this->work($this->start()));
+
+        $this->assertSame($this->new->id, $this->service->refresh()->server_id);
+        $this->assertStringContainsString("+h{$this->service->id}@", (string) $this->service->panel_email);
+        $this->assertSame($this->service->panel_email, $this->panels['new.test']['accounts'][$this->service->external_id]['email']);
     }
 
     public function test_hosting_is_not_given_away_when_that_would_go_wrong(): void
@@ -581,11 +608,6 @@ class ServiceTransferTest extends BillingTestCase
         $this->service->update(['status' => ServiceStatus::Suspended]);
         $give();
         $this->service->update(['status' => ServiceStatus::Active]);
-
-        $theirs = $this->hosting($to);
-        $give();
-        $theirs->orderItems()->delete();
-        $theirs->delete();
 
         app(ServiceRenewer::class)->invoice($this->service);
         $invoice = Invoice::query()->sole();

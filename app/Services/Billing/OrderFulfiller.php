@@ -12,14 +12,19 @@ use App\Jobs\FulfilOrderItem;
 use App\Models\Domain;
 use App\Models\Order;
 use App\Models\Service;
+use App\Models\User;
 use Illuminate\Support\Str;
 
 /** Call it in the transaction that marks the invoice as paid. */
 class OrderFulfiller
 {
+    public function __construct(private readonly ServerPicker $servers) {}
+
     public function paid(Order $order): void
     {
         $order->update(['status' => OrderStatus::Paid]);
+        // Two orders paid at the same moment must not choose the same email.
+        $user = User::query()->lockForUpdate()->findOrFail($order->user_id);
 
         foreach ($order->items as $item) {
             if ($item->kind === OrderItemKind::New && $item->service_id === null) {
@@ -38,6 +43,9 @@ class OrderFulfiller
                 ]);
                 $service->user_id = $order->user_id;
                 $service->save();
+                if ($service->server_id !== null && ! $service->isVps()) {
+                    $service->update(['panel_email' => $this->servers->panelEmail($service, $user, $service->server_id)]);
+                }
                 $item->update(['service_id' => $service->id]);
             }
             FulfilOrderItem::dispatch($item)->afterCommit();

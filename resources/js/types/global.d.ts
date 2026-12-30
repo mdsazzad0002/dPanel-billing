@@ -1,12 +1,12 @@
 import type { Directive } from 'vue';
 import type { Brand } from '@/lib/brand';
-import type { Auth } from '@/types/auth';
+import type { Auth, LoginOptions } from '@/types/auth';
+import type { ChatSocket } from '@/types/chat';
 import type { PlanCategoryInfo } from '@/types/plan';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
     interface ImportMetaEnv {
-        readonly VITE_APP_NAME: string;
         [key: string]: string | boolean | undefined;
     }
 
@@ -23,12 +23,21 @@ declare module '@inertiajs/core' {
             tagline: string | null;
             support: { email: string | null; phone: string | null };
             store_categories: PlanCategoryInfo[];
+            sells_domains: boolean;
+            currency_choice: { current: string; all: string[] };
+            /** Names of the ways to pay in the chosen currency. */
+            payment_methods: string[];
+            live_chat: { online: boolean; socket: ChatSocket | null };
             brand: Brand;
             auth: Auth;
+            /** Null for who is logged in. */
+            login_options: LoginOptions | null;
             unpaid_invoices: number;
             answered_tickets: number;
             /** Only for administrators and staff. */
             open_tickets: number | null;
+            /** Only for administrators and staff. */
+            open_chats: number | null;
             /** Only for admins. */
             staff_todo: {
                 services: number;

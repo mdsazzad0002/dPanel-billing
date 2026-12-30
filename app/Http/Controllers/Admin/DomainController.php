@@ -21,11 +21,13 @@ use App\Services\Domains\DomainManager;
 use App\Services\Domains\Nameservers;
 use App\Services\Domains\RegistrarException;
 use App\Services\Domains\RegistrarManager;
+use App\Services\RecordRemover;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -99,6 +101,8 @@ class DomainController extends Controller
                 'nameservers' => $domain->status === DomainStatus::Active,
                 'close' => $isOpen,
             ],
+            'registrars' => collect($this->registrars->all())->map(fn ($registrar) => $registrar->name()),
+            'registrar_key' => $domain->registrar,
             'end_dates' => ['min' => now()->addDay()->toDateString(), 'max' => now()->addYears(self::MOST_YEARS)->toDateString()],
             'invoices' => Invoice::query()->whereHas('order.domainOrders', fn (Builder $query) => $query->where('domain_id', $domain->id))
                 ->latest('id')->get()->map(fn (Invoice $invoice) => $this->invoiceRow($invoice)),
@@ -128,6 +132,28 @@ class DomainController extends Controller
         $this->attempt(fn () => $this->domains->close($domain, $request->user(), $data['note'] ?? null));
 
         return $this->finished($domain->id, __('Domain closed.'));
+    }
+
+    /** Only our record: for a domain that was moved by hand, or was wrong. */
+    public function update(Request $request, Domain $domain): RedirectResponse
+    {
+        $data = $request->validate([
+            'registrar' => ['required', Rule::in([$domain->registrar, ...array_keys($this->registrars->all())])],
+            'status' => ['required', Rule::in([$domain->status->value, DomainStatus::Active->value, DomainStatus::Expired->value, DomainStatus::Closed->value])],
+            'expires_at' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $this->attempt(fn () => $this->domains->correct($domain, $data['registrar'], DomainStatus::from($data['status']), $data['expires_at'] ?? null, $request->user()));
+
+        return $this->finished($domain->id, __('Saved.'));
+    }
+
+    public function destroy(Request $request, Domain $domain, RecordRemover $remover): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], ['confirm.*' => __('Type DELETE to confirm.')]);
+        $this->attempt(fn () => $remover->domain($domain, $request->boolean('with_invoices')));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Domain deleted. Nothing was changed at the registrar.')]);
+
+        return to_route('admin.domains.index');
     }
 
     public function nameservers(Request $request, Domain $domain): RedirectResponse

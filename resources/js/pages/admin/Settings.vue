@@ -18,6 +18,8 @@ const props = defineProps<{
         support_phone: string | null;
         primary_color: string | null;
     };
+    icon: string | null;
+    has_own_icon: boolean;
 }>();
 
 defineOptions({
@@ -34,7 +36,7 @@ const color = ref(props.settings.primary_color ?? '');
     <Form
         v-bind="SettingController.update.form()"
         class="space-y-6"
-        :reset-on-success="['logo', 'remove_logo']"
+        :reset-on-success="['logo', 'remove_logo', 'icon', 'remove_icon']"
         v-slot="{ errors, processing }"
     >
         <FormSection
@@ -97,6 +99,42 @@ const color = ref(props.settings.primary_color ?? '');
                     Remove the current logo
                 </label>
                 <InputError :message="errors.logo" />
+            </div>
+            <div class="grid gap-2">
+                <Label for="icon">Icon (optional)</Label>
+                <div v-if="icon" class="flex items-end gap-3">
+                    <img
+                        :src="icon"
+                        alt="Current icon"
+                        class="size-16 rounded-md border object-contain p-1"
+                    />
+                    <img :src="icon" alt="" class="size-8 object-contain" />
+                    <img :src="icon" alt="" class="size-4 object-contain" />
+                </div>
+                <Input
+                    id="icon"
+                    name="icon"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                />
+                <p class="text-sm text-muted-foreground">
+                    For the browser tab and the home screen of phones. Made from
+                    the logo when you leave this empty. Upload a square one of
+                    512 × 512 when the logo is wide.
+                </p>
+                <label
+                    v-if="has_own_icon"
+                    class="flex items-center gap-2 text-sm"
+                >
+                    <input
+                        type="checkbox"
+                        name="remove_icon"
+                        value="1"
+                        class="size-4 accent-primary"
+                    />
+                    Remove this icon and use the logo
+                </label>
+                <InputError :message="errors.icon" />
             </div>
             <div class="grid gap-2">
                 <Label for="primary_color">Brand colour</Label>

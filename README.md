@@ -12,7 +12,7 @@ Sell hosting, virtual servers and domains. It takes the order and the payment, m
 - One hosting package for each customer, with what they use of it; others can help with their websites through Shared access in dPanel
 - Taking over accounts, websites and packages that were made on a dPanel server, and removing those you do not want
 - Moving hosting from one dPanel server to another, with mail and DNS records
-- Support tickets, an income report, an activity log, and staff who only answer tickets
+- Live chat in the store, support tickets, an income report, an activity log, and staff who only answer tickets and chats
 
 ## What you need
 
@@ -103,6 +103,55 @@ The limits of a plan go from here to dPanel, which shows them but does not let a
 ### Connect a Proxmox server
 
 Add it with an API token. On its page, add the packages, the IP addresses and the cloud-init templates that customers can choose.
+
+### Log in with Dengrweb Accounts
+
+1. Register an app of the type server-side web app in the developer console of [Dengrweb Accounts](https://accounts.dengrweb.com/docs), with the redirect URL `https://<your address>/auth/dengrweb/callback`.
+2. Put its client ID and secret in `.env`:
+
+    ```env
+    DAUTH_CLIENT_ID=
+    DAUTH_CLIENT_SECRET=
+    ```
+
+The button is then on the login and sign-up pages. Leave them empty to turn it off. After `php artisan config:cache`, run that again when you change them.
+
+At every login with it the picture, phone number, gender and country are updated here. The phone number is not checked by Dengrweb Accounts, so it only fills in the billing form. A new name or verified email there also changes here, unless the customer changed it here. Emails of staff never change this way.
+
+Someone who does not know their password here can log in again with Dengrweb Accounts under **Security**, if it is connected, and then set a new one within ten minutes.
+
+Someone who already has an account here with the same verified email gets into that one. Administrators and staff first connect it themselves under **Security**.
+
+### Live chat
+
+The chat works at once, and asks for new messages every few seconds. With a WebSocket server they arrive immediately:
+
+1. In `.env`, with your own values for the ID, key and secret (`openssl rand -hex 16`):
+
+    ```env
+    BROADCAST_CONNECTION=reverb
+    REVERB_APP_ID=billing
+    REVERB_APP_KEY=<random>
+    REVERB_APP_SECRET=<random>
+    REVERB_PORT=8080
+    REVERB_SERVER_PORT=8080
+    ```
+
+2. Keep `php artisan reverb:start` running with systemd or Supervisor. After an update, run `php artisan reverb:restart`.
+3. Let the web server pass `/app` on to it. For nginx:
+
+    ```nginx
+    location /app {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+        proxy_set_header Host $host;
+        proxy_read_timeout 120s;
+    }
+    ```
+
+Staff answer under **Support → Live chat**. Visitors see that you are online while someone has that page open. When nobody has, the first message also sends an email.
 
 ## Update
 

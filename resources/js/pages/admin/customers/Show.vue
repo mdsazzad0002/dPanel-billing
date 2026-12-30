@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import DeleteRecord from '@/components/admin/DeleteRecord.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
 import DomainStatusBadge from '@/components/DomainStatusBadge.vue';
 import InputError from '@/components/InputError.vue';
@@ -9,6 +10,7 @@ import PageTabs from '@/components/PageTabs.vue';
 import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import TicketStatusBadge from '@/components/TicketStatusBadge.vue';
+import { Avatar, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,9 +20,11 @@ import {
     formatDate,
     formatDateTime,
     formatMoney,
+    genderLabel,
 } from '@/lib/format';
 import {
     credit as changeCredit,
+    destroy,
     index,
     login,
     role,
@@ -32,7 +36,7 @@ import {
 } from '@/routes/admin/invoices';
 import { show as showService } from '@/routes/admin/services';
 import { show as showTicket } from '@/routes/admin/tickets';
-import type { User } from '@/types';
+import type { DengrwebDetails, User } from '@/types';
 import type { InvoiceRow } from '@/types/billing';
 import type { DomainRow } from '@/types/domain';
 import type { ServiceRow } from '@/types/service';
@@ -49,6 +53,7 @@ const props = defineProps<{
         email_verified_at: string | null;
         created_at: string;
     };
+    dengrweb: DengrwebDetails | null;
     profile: Record<string, string | null> | null;
     /** By currency. */
     credit: Record<string, number>;
@@ -103,6 +108,15 @@ const account = computed(() => [
         label: 'Two-factor authentication',
         value: props.customer.has_two_factor ? 'On' : 'Off',
     },
+    ...(props.dengrweb
+        ? [
+              {
+                  label: 'Phone at Dengrweb Accounts',
+                  value: props.dengrweb.phone,
+              },
+              { label: 'Gender', value: genderLabel(props.dengrweb.gender) },
+          ]
+        : []),
 ]);
 const billing = computed(() => [
     { label: 'Company', value: props.profile?.company },
@@ -126,11 +140,16 @@ const billing = computed(() => [
 <template>
     <Head :title="customer.name" />
 
-    <div
-        class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-    >
+    <div class="mx-auto w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <PageHeader :title="customer.name" :description="customer.email">
             <template #status>
+                <Avatar v-if="dengrweb?.avatar" class="-order-1 size-10">
+                    <AvatarImage
+                        :src="dengrweb.avatar"
+                        alt=""
+                        referrer-policy="no-referrer"
+                    />
+                </Avatar>
                 <StatusPill v-if="customer.role !== 'client'" tone="sky">{{
                     customer.role === 'admin' ? 'Administrator' : 'Staff'
                 }}</StatusPill>
@@ -144,6 +163,17 @@ const billing = computed(() => [
                     >Log in as customer</Button
                 >
             </Form>
+            <DeleteRecord
+                v-if="customer.role === 'client'"
+                :title="`Delete ${customer.name}?`"
+                :form="destroy.form(customer.id)"
+            >
+                The account of {{ customer.email }} is deleted with everything
+                in it: hosting ({{ services.length }}), domains ({{
+                    domains.length
+                }}), invoices, payments, credit and tickets. Accounts on servers
+                and domains at registrars are not touched.
+            </DeleteRecord>
         </PageHeader>
         <InputError role="alert" :message="page.props.errors.login" />
 

@@ -79,3 +79,14 @@ export function actionLabel(action: string): string {
 
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const genders: Record<string, string> = {
+    female: 'Female',
+    male: 'Male',
+    non_binary: 'Non-binary',
+    prefer_not_to_say: 'Prefers not to say',
+};
+
+export function genderLabel(gender: string | null | undefined): string | null {
+    return gender ? (genders[gender] ?? null) : null;
+}

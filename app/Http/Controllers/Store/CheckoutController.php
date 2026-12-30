@@ -7,7 +7,6 @@ use App\Enums\BillingCycle;
 use App\Enums\Currency;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\OrderRequest;
-use App\Models\ClientProfile;
 use App\Models\Coupon;
 use App\Models\Plan;
 use App\Models\PlanPrice;
@@ -55,7 +54,7 @@ class CheckoutController extends Controller
                 'tax' => $quote->tax,
                 'total' => $quote->total,
             ],
-            'profile' => $user->profile?->only(ClientProfile::FIELDS),
+            'profile' => $user->billingDefaults(),
             'countries' => Countries::codes(),
         ]);
     }

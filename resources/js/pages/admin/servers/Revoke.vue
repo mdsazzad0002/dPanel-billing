@@ -2,6 +2,7 @@
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ServerController from '@/actions/App/Http/Controllers/Admin/ServerController';
+import DeleteRecord from '@/components/admin/DeleteRecord.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import ServiceStatusBadge from '@/components/ServiceStatusBadge.vue';
@@ -11,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { index } from '@/routes/admin/servers';
-import { move, store } from '@/routes/admin/servers/revoke';
+import { forget, move, moved, store } from '@/routes/admin/servers/revoke';
 import { show as showService } from '@/routes/admin/services';
 import type { ServiceRow } from '@/types/service';
 import type { TransferStatus } from '@/types/transfer';
@@ -30,6 +31,8 @@ const props = defineProps<{
     })[];
     movable: number;
     targets: { id: number; name: string }[];
+    /** Every other server of this type. */
+    others: { id: number; name: string }[];
     open_orders: number;
     /** Hosting that moves to this server. */
     arriving: number;
@@ -157,7 +160,7 @@ const control =
                     role="alert"
                     class="mb-4 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm"
                 >
-                    <p class="font-medium">These could not be started</p>
+                    <p class="font-medium">These did not work</p>
                     <ul class="mt-1 list-disc space-y-1 pl-5 wrap-anywhere">
                         <li v-for="problem in problems" :key="problem">
                             {{ problem }}
@@ -189,6 +192,88 @@ const control =
                     </li>
                 </ul>
             </template>
+        </section>
+
+        <section
+            v-if="services.length || open_orders"
+            :class="card"
+            aria-labelledby="by-hand"
+        >
+            <h2 id="by-hand" class="font-medium">Or: already done by hand</h2>
+            <p class="mt-1 text-sm text-muted-foreground">
+                Only billing changes. Nothing is copied, stopped or deleted on a
+                server, and customers get no email.
+            </p>
+            <Form
+                v-if="others.length"
+                v-bind="moved.form(server.id)"
+                class="mt-4 space-y-3"
+                v-slot="{ errors, processing }"
+            >
+                <div class="flex flex-wrap items-end gap-3">
+                    <div class="grid flex-1 basis-52 gap-2">
+                        <Label for="to_server_id"
+                            >I moved everything myself to</Label
+                        >
+                        <select
+                            id="to_server_id"
+                            name="to_server_id"
+                            required
+                            :class="control"
+                        >
+                            <option value="">Choose a server</option>
+                            <option
+                                v-for="item in others"
+                                :key="item.id"
+                                :value="item.id"
+                            >
+                                {{ item.name }}
+                            </option>
+                        </select>
+                    </div>
+                    <Button type="submit" :disabled="processing">
+                        <Spinner v-if="processing" />
+                        Change server of all
+                    </Button>
+                </div>
+                <Label
+                    v-if="!isVps"
+                    class="flex items-start gap-2 leading-normal"
+                    for="connect"
+                >
+                    <Checkbox
+                        id="connect"
+                        name="connect"
+                        value="1"
+                        :default-value="true"
+                        class="mt-0.5"
+                    />
+                    Connect the accounts there by the email of the customer.
+                    Then logging in, suspending and the rest work on the new
+                    server.
+                </Label>
+                <InputError :message="errors.to_server_id" />
+            </Form>
+            <p v-else class="mt-4 text-sm">
+                To say where it went, add the new server first.
+            </p>
+            <div
+                v-if="services.length"
+                class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-5 text-sm"
+            >
+                <p class="min-w-0 flex-1 basis-52">
+                    It was never real, or you no longer need it.
+                </p>
+                <DeleteRecord
+                    :title="`Delete all hosting of ${server.name} from billing?`"
+                    label="Delete all hosting"
+                    :form="forget.form(server.id)"
+                    invoices
+                >
+                    All hosting of this server disappears here, closed hosting
+                    too. The accounts on the server itself are not deleted.
+                </DeleteRecord>
+            </div>
         </section>
 
         <section :class="card" aria-labelledby="step-remove">

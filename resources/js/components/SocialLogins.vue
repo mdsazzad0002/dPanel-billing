@@ -18,7 +18,10 @@ const page = usePage();
 </script>
 
 <template>
-    <div v-if="providers.length || page.props.errors.social" class="grid gap-2">
+    <div
+        v-if="providers.length || page.props.errors.social"
+        class="mb-6 grid gap-2"
+    >
         <InputError :message="page.props.errors.social" class="text-center" />
         <Button
             v-for="provider in providers"
@@ -33,5 +36,11 @@ const page = usePage();
                 Continue with {{ provider.label }}
             </a>
         </Button>
+        <p
+            v-if="providers.length && intent === 'login'"
+            class="mt-4 flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
+        >
+            or with your email
+        </p>
     </div>
 </template>

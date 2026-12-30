@@ -18,6 +18,7 @@ use App\Services\Billing\PaymentRecorder;
 use App\Services\Billing\Refunder;
 use App\Services\Domains\RegistrarManager;
 use App\Services\Payments\GatewayManager;
+use App\Services\RecordRemover;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -65,7 +66,7 @@ class InvoiceController extends Controller
 
         return Inertia::render('admin/invoices/Show', [
             'invoice' => $this->invoiceDetails($invoice),
-            'customer_id' => $invoice->user_id,
+            'customer_id' => $invoice->user->id,
             'coupon' => $invoice->order?->coupon_code,
             'order_items' => $invoice->order?->items->map(fn (OrderItem $item) => [
                 ...$item->only(['id', 'plan_name', 'package_slug', 'cycle']), 'server' => $item->server?->name,
@@ -93,6 +94,19 @@ class InvoiceController extends Controller
     public function pdf(Invoice $invoice, InvoicePdf $pdf): HttpResponse
     {
         return $this->pdfResponse($invoice, $pdf);
+    }
+
+    public function destroy(Request $request, Invoice $invoice, RecordRemover $remover): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], ['confirm.*' => __('Type DELETE to confirm.')]);
+        try {
+            $remover->invoice($invoice);
+        } catch (BillingException $e) {
+            throw ValidationException::withMessages(['confirm' => $e->getMessage()]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invoice deleted.')]);
+
+        return to_route('admin.invoices.index');
     }
 
     public function cancel(Invoice $invoice, PaymentRecorder $recorder): RedirectResponse

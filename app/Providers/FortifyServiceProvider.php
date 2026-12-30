@@ -93,7 +93,7 @@ class FortifyServiceProvider extends ServiceProvider
         /* @chisel-password-confirmation */
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/ConfirmPassword', [
             'hasPassword' => $request->user()->hasPassword(),
-            'providers' => $request->user()->hasPassword() ? [] : LoginSettings::enabledProviders(),
+            'providers' => $request->user()->confirmingProviders(),
         ]));
         /* @end-chisel-password-confirmation */
     }

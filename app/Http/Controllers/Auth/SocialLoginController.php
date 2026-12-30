@@ -6,9 +6,11 @@ use App\Concerns\FinishesLogin;
 use App\Enums\SocialProvider;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
+use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Auth\DengrwebProvider;
+use App\Services\Auth\ProfileSync;
 use App\Support\LoginSettings;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Auth\Events\Registered;
@@ -32,6 +34,8 @@ class SocialLoginController extends Controller
 
     private const INTENT = 'social.intent';
 
+    public function __construct(private readonly ProfileSync $sync) {}
+
     public function login(Request $request, SocialProvider $provider): Response
     {
         return $this->leave($request, $provider, 'login');
@@ -43,7 +47,7 @@ class SocialLoginController extends Controller
         return $this->leave($request, $provider, 'connect');
     }
 
-    /** Stands in for the password of someone who has none. */
+    /** Stands in for the password of someone who has none, or does not know it. */
     public function confirm(Request $request, SocialProvider $provider): Response
     {
         return $this->leave($request, $provider, 'confirm');
@@ -117,14 +121,16 @@ class SocialLoginController extends Controller
             }
         }
 
+        $account ??= $user->socialAccounts()->where('provider', $provider)->firstOrFail();
+        $this->sync->update($account->setRelation('user', $user), $social);
+
         return $this->finishLoginOf($request, $user);
     }
 
     /** Null when the email belongs to an account that this login may not enter. */
     private function linkOrCreate(SocialProvider $provider, SocialUser $social, string $email): ?User
     {
-        // Facebook does not say whether it checked the address.
-        $verified = $provider === SocialProvider::Google && $social instanceof AbstractUser && ($social->getRaw()['email_verified'] ?? false) === true;
+        $verified = $provider->verifiesEmail() && $social instanceof AbstractUser && ($social->getRaw()['email_verified'] ?? false) === true;
         $identity = ['provider' => $provider, 'provider_id' => (string) $social->getId()];
         $user = User::query()->where('email', $email)->first();
 
@@ -159,11 +165,12 @@ class SocialLoginController extends Controller
         }
         if ($account === null) {
             try {
-                $user->socialAccounts()->create(['provider' => $provider, 'provider_id' => (string) $social->getId()]);
+                $account = $user->socialAccounts()->create(['provider' => $provider, 'provider_id' => (string) $social->getId()]);
             } catch (UniqueConstraintViolationException) {
                 return $this->fail('security.edit', __('Disconnect the current :provider account first.', ['provider' => $provider->label()]));
             }
         }
+        $this->sync->update($account->setRelation('user', $user), $social);
         Inertia::flash('toast', ['type' => 'success', 'message' => __(':provider connected.', ['provider' => $provider->label()])]);
 
         return to_route('security.edit');
@@ -171,17 +178,25 @@ class SocialLoginController extends Controller
 
     private function finishConfirm(Request $request, User $user, SocialProvider $provider, ?SocialAccount $account): RedirectResponse
     {
-        if ($user->hasPassword() || $account?->user_id !== $user->id) {
+        if ($account?->user_id !== $user->id || ($user->hasPassword() && $provider !== SocialProvider::Dengrweb)) {
             return $this->fail('password.confirm', __('This :provider account is not connected to you.', ['provider' => $provider->label()]));
         }
         $request->session()->passwordConfirmed();
+        if ($user->hasPassword()) {
+            $request->session()->put(PasswordUpdateRequest::CONFIRMED_ELSEWHERE, now()->unix());
+        }
 
         return redirect()->intended(route('security.edit'));
     }
 
     private function leave(Request $request, SocialProvider $provider, string $intent): Response
     {
-        $url = $this->driver($provider)->redirect()->getTargetUrl();
+        $driver = $this->driver($provider);
+        if ($intent === 'confirm' && $driver instanceof DengrwebProvider && $request->user()?->hasPassword()) {
+            // Being logged in there is not enough to replace a password here.
+            $driver->with(['prompt' => 'login']);
+        }
+        $url = $driver->redirect()->getTargetUrl();
         $request->session()->put(self::INTENT, $intent);
 
         // A full page visit, also when an Inertia form brought us here.
@@ -193,8 +208,8 @@ class SocialLoginController extends Controller
         abort_unless(LoginSettings::isEnabled($provider), 404);
 
         config(["services.{$provider->value}" => [
-            'client_id' => Setting::read("{$provider->value}_client_id"),
-            'client_secret' => LoginSettings::secret("{$provider->value}_client_secret"),
+            ...(array) config("services.{$provider->value}"),
+            ...LoginSettings::credentials($provider),
             'redirect' => route('social.callback', $provider),
         ]]);
         $driver = Socialite::driver($provider->value);

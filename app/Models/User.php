@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\SocialProvider;
 use App\Enums\UserRole;
+use App\Support\LoginSettings;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -36,6 +38,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
+    /** Stands in when the account behind an invoice, service or domain is gone. Without an address nothing is sent to it. */
+    public const REMOVED = ['name' => 'Removed customer', 'email' => ''];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
@@ -69,6 +74,34 @@ class User extends Authenticatable implements MustVerifyEmail
     public function socialAccounts(): HasMany
     {
         return $this->hasMany(SocialAccount::class);
+    }
+
+    /** @return list<array{key: string, label: string}> where they can log in again to confirm who they are */
+    public function confirmingProviders(): array
+    {
+        $connected = $this->socialAccounts()->pluck('provider')->all();
+
+        // Next to a password only the one that can be told to ask for a login again.
+        return array_values(array_filter(LoginSettings::enabledProviders(), fn (array $provider) => in_array($provider['key'], array_column($connected, 'value'), true)
+            && (! $this->hasPassword() || $provider['key'] === SocialProvider::Dengrweb->value)));
+    }
+
+    /** What Dengrweb Accounts said about them, null when it is not connected. */
+    public function dengrwebAccount(): ?SocialAccount
+    {
+        return $this->socialAccounts()->where('provider', SocialProvider::Dengrweb)->first();
+    }
+
+    /** @return array<string, string|null>|null to fill in the form: their billing details, or else what is already known */
+    public function billingDefaults(): ?array
+    {
+        if ($this->profile !== null) {
+            return $this->profile->only(ClientProfile::FIELDS);
+        }
+        $account = $this->dengrwebAccount();
+        $known = array_filter(['phone' => $this->phone ?? $account?->phone, 'country' => $account?->country]);
+
+        return $known === [] ? null : [...array_fill_keys(ClientProfile::FIELDS, null), ...$known];
     }
 
     /** @return HasOne<ClientProfile, $this> */

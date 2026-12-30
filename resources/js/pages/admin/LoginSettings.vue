@@ -162,7 +162,7 @@ const submit = () =>
             v-for="provider in providers"
             :key="provider.key"
             :title="`${provider.label} login`"
-            :description="`Customers log in with their ${provider.label} account.`"
+            :description="`Customers log in with their account at ${provider.label}.`"
         >
             <label class="flex items-center gap-3 text-sm">
                 <input

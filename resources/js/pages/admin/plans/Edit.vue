@@ -101,7 +101,7 @@ const control =
 <template>
     <Head :title="title" />
 
-    <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div class="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <Heading
             :title="title"
             description="What you sell: its limits, its servers and its prices"

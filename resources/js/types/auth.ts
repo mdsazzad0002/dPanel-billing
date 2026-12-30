@@ -3,7 +3,8 @@ export type User = {
     name: string;
     email: string;
     role: 'admin' | 'staff' | 'client';
-    avatar?: string;
+    /** The picture from Dengrweb Accounts. */
+    avatar?: string | null;
     email_verified_at: string | null;
     phone: string | null;
     phone_verified_at: string | null;
@@ -15,9 +16,24 @@ export type User = {
     [key: string]: unknown;
 };
 
+/** What Dengrweb Accounts said about someone at the last login. */
+export type DengrwebDetails = {
+    avatar: string | null;
+    phone: string | null;
+    gender: 'female' | 'male' | 'non_binary' | 'prefer_not_to_say' | null;
+};
+
 export type SocialProvider = {
-    key: 'google' | 'facebook';
+    key: 'dengrweb' | 'google' | 'facebook';
     label: string;
+};
+
+/** For the form over the store pages. */
+export type LoginOptions = {
+    providers: SocialProvider[];
+    can_reset_password: boolean;
+    can_use_link: boolean;
+    password_rules: string;
 };
 
 export type Auth = {

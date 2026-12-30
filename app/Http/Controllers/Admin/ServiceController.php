@@ -12,18 +12,24 @@ use App\Jobs\FulfilOrderItem;
 use App\Models\Invoice;
 use App\Models\OrderItem;
 use App\Models\Plan;
+use App\Models\Server;
 use App\Models\Service;
 use App\Models\ServiceEvent;
 use App\Models\User;
 use App\Services\Billing\BillingException;
 use App\Services\Provisioning\ProvisioningException;
+use App\Services\Provisioning\ServiceCorrector;
 use App\Services\Provisioning\ServiceManager;
 use App\Services\Provisioning\ServiceMover;
+use App\Services\RecordRemover;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,6 +38,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
 class ServiceController extends Controller
 {
     use PresentsInvoices, PresentsServices, PresentsTransfers, ReadsListQuery;
+
+    /** What staff can say it is; making and failing are not decided by hand. */
+    private const CORRECT_STATUSES = ['active', 'suspended', 'terminated'];
 
     public function __construct(private readonly ServiceManager $services, private readonly ServiceMover $mover) {}
 
@@ -85,6 +94,9 @@ class ServiceController extends Controller
             'usage' => $this->usageOf($service),
             'customer' => $service->user->only(['id', 'name', 'email']),
             'server' => $service->server?->only(['id', 'name']),
+            'servers' => Server::query()->when($service->server, fn (Builder $query, Server $server) => $query->where('type', $server->type))
+                ->orderBy('name')->get(['id', 'name', 'type']),
+            'amount_input' => Money::toDecimal($service->amount),
             'vps' => $service->isVps() ? [
                 ...$service->only(['vm_id', 'hostname']),
                 'os' => $service->server?->templates()[(string) $service->os]['name'] ?? $service->os,
@@ -194,6 +206,48 @@ class ServiceController extends Controller
         $this->attempt(fn () => $this->services->changeOwner($service, $to, $request->user(), $data['note'] ?? null));
 
         return $this->done($service, __('This hosting now belongs to :name.', ['name' => $to->name]));
+    }
+
+    /** Only our record: for what was moved by hand, or was wrong. */
+    public function update(Request $request, Service $service, ServiceCorrector $corrector): RedirectResponse
+    {
+        $data = $request->validate([
+            'server_id' => ['required', 'integer', 'exists:servers,id'],
+            'connect' => ['boolean'],
+            'external_id' => ['required', 'string', 'max:100', Rule::unique('services', 'external_id')->ignore($service->id)],
+            'panel_user_id' => ['nullable', 'integer', 'min:1'],
+            'vm_id' => ['nullable', 'integer', 'min:1'],
+            'ip_address' => ['nullable', 'ip'],
+            'package_slug' => ['required', 'string', 'max:100'],
+            'amount' => ['required', 'string', 'regex:'.$service->currency->pattern()],
+            'next_due_at' => ['nullable', 'date_format:Y-m-d'],
+            'status' => ['required', Rule::in([$service->status->value, ...self::CORRECT_STATUSES])],
+        ]);
+        $values = [
+            'server_id' => (int) $data['server_id'], 'external_id' => $data['external_id'], 'package_slug' => $data['package_slug'],
+            'amount' => Money::toMinor($data['amount']), 'status' => ServiceStatus::from($data['status']),
+        ];
+        foreach (['panel_user_id', 'vm_id'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $values[$field] = $data[$field] === null ? null : (int) $data[$field];
+            }
+        }
+        // The hour stays when the day does.
+        if (array_key_exists('next_due_at', $data) && $data['next_due_at'] !== $service->next_due_at?->toDateString()) {
+            $values['next_due_at'] = $data['next_due_at'] === null ? null : CarbonImmutable::parse($data['next_due_at'])->setTime(12, 0);
+        }
+        $this->attempt(fn () => $corrector->correct($service, $values, $request->boolean('connect'), $request->user(), $data['ip_address'] ?? null));
+
+        return $this->done($service, __('Saved.'));
+    }
+
+    public function destroy(Request $request, Service $service, RecordRemover $remover): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], ['confirm.*' => __('Type DELETE to confirm.')]);
+        $this->attempt(fn () => $remover->service($service, $request->boolean('with_invoices')));
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Hosting deleted. Nothing was changed on the server itself.')]);
+
+        return to_route('admin.services.index');
     }
 
     /** @param callable(): void $action */

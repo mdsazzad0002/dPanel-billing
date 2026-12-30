@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\BillingDetailsRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use App\Models\ClientProfile;
 use App\Support\Countries;
 use App\Support\LoginSettings;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +22,8 @@ class ProfileController extends Controller
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => LoginSettings::requiresEmail(),
             'canVerifyPhone' => LoginSettings::smsDriver() !== null,
-            'profile' => $request->user()->profile?->only(ClientProfile::FIELDS),
+            'profile' => $request->user()->billingDefaults(),
+            'dengrweb' => $request->user()->dengrwebAccount()?->only(['avatar', 'phone', 'gender']),
             'countries' => Countries::codes(),
             'status' => $request->session()->get('status'),
         ]);

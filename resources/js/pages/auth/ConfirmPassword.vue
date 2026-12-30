@@ -23,7 +23,7 @@ defineOptions({
 <template>
     <Head title="Confirm it is you" />
 
-    <SocialLogins :providers="providers" intent="confirm" />
+    <SocialLogins v-if="!hasPassword" :providers="providers" intent="confirm" />
 
     <Form
         v-if="hasPassword"
@@ -58,4 +58,12 @@ defineOptions({
             </div>
         </div>
     </Form>
+    <div v-if="hasPassword && providers.length" class="mt-6">
+        <p
+            class="mb-4 flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border"
+        >
+            No password, or forgot it?
+        </p>
+        <SocialLogins :providers="providers" intent="confirm" />
+    </div>
 </template>

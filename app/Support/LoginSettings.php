@@ -41,9 +41,18 @@ final class LoginSettings
 
     public static function isEnabled(SocialProvider $provider): bool
     {
-        return Setting::read("{$provider->value}_enabled") === '1'
-            && Setting::read("{$provider->value}_client_id") !== null
-            && self::secret("{$provider->value}_client_secret") !== null;
+        $credentials = self::credentials($provider);
+
+        return filled($credentials['client_id']) && filled($credentials['client_secret'])
+            && ($provider->isSetInEnvironment() || Setting::read("{$provider->value}_enabled") === '1');
+    }
+
+    /** @return array{client_id: ?string, client_secret: ?string} */
+    public static function credentials(SocialProvider $provider): array
+    {
+        return $provider->isSetInEnvironment()
+            ? ['client_id' => config("services.{$provider->value}.client_id"), 'client_secret' => config("services.{$provider->value}.client_secret")]
+            : ['client_id' => Setting::read("{$provider->value}_client_id"), 'client_secret' => self::secret("{$provider->value}_client_secret")];
     }
 
     /** @return list<array{key: string, label: string}> */

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Services\Auth\DengrwebProvider;
 use App\Support\Impersonation;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Failed;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Socialite\Facades\Socialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        Socialite::extend('dengrweb', fn () => Socialite::buildProvider(DengrwebProvider::class, (array) config('services.dengrweb')));
 
         Event::listen(function (Login $event): void {
             if ($event->user instanceof User && ! Impersonation::isSwitching(request())) {

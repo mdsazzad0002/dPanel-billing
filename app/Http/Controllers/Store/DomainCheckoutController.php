@@ -7,7 +7,6 @@ use App\Enums\Currency;
 use App\Enums\DomainAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Store\DomainOrderRequest;
-use App\Models\ClientProfile;
 use App\Models\Tld;
 use App\Services\Billing\BillingException;
 use App\Services\Domains\DomainName;
@@ -58,7 +57,7 @@ class DomainCheckoutController extends Controller
             // A function, so another number of years does not ask the registrar again.
             'availability' => fn () => $action === DomainAction::Register ? $search->check($name->label, collect([$tld]))[$tld->name] : null,
             'nameservers' => Nameservers::areValid($nameservers) ? $nameservers : [],
-            'profile' => $request->user()->profile?->only(ClientProfile::FIELDS),
+            'profile' => $request->user()->billingDefaults(),
             'countries' => Countries::codes(),
             'sells_domains' => true,
         ]);

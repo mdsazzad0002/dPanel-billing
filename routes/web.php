@@ -7,6 +7,8 @@ use App\Http\Controllers\Client\InvoiceController;
 use App\Http\Controllers\Client\SearchController;
 use App\Http\Controllers\Client\ServiceController;
 use App\Http\Controllers\Client\TicketController;
+use App\Http\Controllers\SiteIconController;
+use App\Http\Controllers\Store\ChatController;
 use App\Http\Controllers\Store\CheckoutController;
 use App\Http\Controllers\Store\DomainCheckoutController;
 use App\Http\Controllers\Store\DomainSearchController;
@@ -14,8 +16,20 @@ use App\Http\Controllers\Store\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+// Files of these names in public/ would go before these.
+Route::withoutMiddleware('web')->controller(SiteIconController::class)->group(function () {
+    Route::get('favicon.ico', 'favicon')->name('icons.favicon');
+    Route::get('apple-touch-icon.png', 'touch')->name('icons.touch');
+    Route::get('site.webmanifest', 'manifest')->name('icons.manifest');
+});
+
 // Every search asks the registrars.
 Route::get('domains/search', DomainSearchController::class)->middleware('throttle:20,1')->name('domains.search');
+
+// Counted apart: asking for news must not use up the messages.
+Route::get('chat', [ChatController::class, 'show'])->middleware('throttle:90,1,chat-read')->name('chat.show');
+Route::post('chat', [ChatController::class, 'store'])->middleware('throttle:15,1,chat-write')->name('chat.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

@@ -112,12 +112,14 @@
     --radius: 0.625rem;
     --sidebar: oklch(0.965 0.006 270);
     --sidebar-foreground: oklch(0.3 0.02 270);
-    --sidebar-primary: oklch(0.52 0.22 275);
-    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
     --sidebar-accent: oklch(1 0 0);
     --sidebar-accent-foreground: oklch(0.2 0.02 270);
     --sidebar-border: oklch(0.915 0.008 270);
-    --sidebar-ring: oklch(0.52 0.22 275);
+    --sidebar-ring: var(--ring);
+    /* The dark blue of the footer, with some of the brand colour in it. */
+    --ink: color-mix(in oklab, var(--primary) 22%, oklch(0.17 0.07 268));
 }
 
 .dark {
@@ -149,12 +151,13 @@
     --chart-5: oklch(0.72 0.15 150);
     --sidebar: oklch(0.14 0.012 272);
     --sidebar-foreground: oklch(0.85 0.01 270);
-    --sidebar-primary: oklch(0.68 0.17 278);
-    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
     --sidebar-accent: oklch(0.22 0.018 272);
     --sidebar-accent-foreground: oklch(0.97 0 0);
     --sidebar-border: oklch(1 0 0 / 0.07);
-    --sidebar-ring: oklch(0.68 0.17 278);
+    --sidebar-ring: var(--ring);
+    --ink: color-mix(in oklab, var(--primary) 12%, oklch(0.16 0.05 268));
 }
 
 @layer base {
@@ -171,6 +174,16 @@
     body {
         @apply bg-background text-foreground;
         font-feature-settings: 'ss01', 'cv11';
+        /* The spaces of this font are narrow; in small text words run together. */
+        word-spacing: 0.08em;
+    }
+
+    /* Browsers do not pass it on to these. */
+    button,
+    input,
+    select,
+    textarea {
+        word-spacing: inherit;
     }
 
     ::selection {
@@ -212,6 +225,33 @@
     }
 }
 
+/* How wide the store is: header, pages and footer. */
+@utility store-width {
+    max-width: 72rem;
+
+    @variant xl {
+        max-width: 80rem;
+    }
+
+    @variant 2xl {
+        max-width: 90rem;
+    }
+}
+
+/* The forms to log in and sign up have bigger fields and buttons than the panel. */
+@utility auth-fields {
+    & [data-slot='input'],
+    & [data-slot='button'].w-full {
+        height: 2.75rem;
+    }
+}
+
+@keyframes float {
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
 @layer utilities {
     /* A faint grid that fades out towards the edges, for hero sections. */
     .bg-grid {
@@ -247,6 +287,40 @@
                 color-mix(in oklab, var(--chart-2) 14%, transparent),
                 transparent 70%
             );
+    }
+
+    /* The top of the store: dark, with light from the right. */
+    .bg-hero {
+        background-color: var(--ink);
+        background-image: radial-gradient(
+            65% 90% at 85% 15%,
+            color-mix(in oklab, var(--primary) 55%, transparent),
+            transparent 75%
+        );
+    }
+
+    /* The brand colour, light enough for a dark ground. */
+    .text-on-ink {
+        color: color-mix(in oklab, var(--primary) 50%, white);
+    }
+
+    /* Dark panels, lit from below. */
+    .bg-ink {
+        background-color: var(--ink);
+        background-image: radial-gradient(
+            70% 60% at 50% 115%,
+            color-mix(in oklab, var(--primary) 75%, transparent),
+            transparent 75%
+        );
+    }
+
+    /* A pale glow of the brand colour at the top of a card. */
+    .bg-tint {
+        background-image: radial-gradient(
+            110% 75% at 70% 0%,
+            color-mix(in oklab, var(--primary) 20%, transparent),
+            transparent 80%
+        );
     }
 
     .text-gradient {

@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    ArrowLeftRight,
     ChartNoAxesColumn,
+    ExternalLink,
     Globe,
     HardDrive,
-    House,
-    LifeBuoy,
+    History,
     LayoutGrid,
+    LifeBuoy,
+    MessageSquarePlus,
+    MessagesSquare,
     Package,
     ReceiptText,
+    Search,
     Server,
     Settings,
-    UserRound,
+    ShoppingCart,
+    Tags,
+    TicketPercent,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -29,6 +36,7 @@ import {
 import { settingPages } from '@/lib/settingPages';
 import { dashboard, home } from '@/routes';
 import { index as activity } from '@/routes/admin/activity';
+import { index as chats } from '@/routes/admin/chats';
 import { index as coupons } from '@/routes/admin/coupons';
 import { index as customers } from '@/routes/admin/customers';
 import { index as adminDomains } from '@/routes/admin/domains';
@@ -54,137 +62,126 @@ const start: NavItem = {
 
 const page = usePage();
 
-const staffTickets = computed<NavSection['items'][number]>(() => ({
-    title: 'All tickets',
+type Item = NavSection['items'][number];
+
+const staffTickets = computed<Item>(() => ({
+    title: 'Tickets',
     href: adminTickets(),
+    icon: LifeBuoy,
     count: page.props.open_tickets ?? undefined,
     countOf: 'wait for an answer',
+}));
+
+const staffChats = computed<Item>(() => ({
+    title: 'Live chat',
+    href: chats(),
+    icon: MessagesSquare,
+    count: page.props.open_chats ?? undefined,
+    countOf: 'wait for an answer',
+}));
+
+const ownItems = computed<Item[]>(() => [
+    { title: 'My hosting', href: services(), icon: HardDrive },
+    { title: 'My domains', href: domains(), icon: Globe },
+]);
+
+const ownInvoices = computed<Item>(() => ({
+    title: 'My invoices',
+    href: invoices(),
+    icon: ReceiptText,
+    count: page.props.unpaid_invoices,
+    countOf: 'unpaid',
 }));
 
 const adminSections = computed<NavSection[]>(() => [
     {
         title: 'Customers',
-        icon: Users,
         items: [
-            { title: 'All customers', href: customers() },
+            { title: 'Customers', href: customers(), icon: Users },
             {
-                title: 'All hosting',
+                title: 'Hosting',
                 href: adminServices(),
+                icon: HardDrive,
                 count: page.props.staff_todo?.services,
                 countOf: 'need attention',
             },
             {
-                title: 'All domains',
+                title: 'Domains',
                 href: adminDomains(),
+                icon: Globe,
                 count: page.props.staff_todo?.domains,
                 countOf: 'need attention',
             },
             {
-                title: 'All invoices',
+                title: 'Invoices',
                 href: adminInvoices(),
+                icon: ReceiptText,
                 count: page.props.staff_todo?.invoices,
                 countOf: 'with a payment to check',
             },
         ],
     },
-    {
-        title: 'Support',
-        icon: LifeBuoy,
-        items: [staffTickets.value],
-    },
+    { title: 'Support', items: [staffTickets.value, staffChats.value] },
     {
         title: 'Products',
-        icon: Package,
         items: [
-            { title: 'Plans', href: plans() },
-            { title: 'Domain prices', href: tlds() },
-            { title: 'Coupons', href: coupons() },
+            { title: 'Plans', href: plans(), icon: Package },
+            { title: 'Domain prices', href: tlds(), icon: Tags },
+            { title: 'Coupons', href: coupons(), icon: TicketPercent },
         ],
     },
     {
-        title: 'Servers',
-        icon: Server,
+        title: 'System',
         items: [
-            { title: 'All servers', href: servers() },
+            { title: 'Servers', href: servers(), icon: Server },
             {
                 title: 'Transfers',
                 href: transfers(),
+                icon: ArrowLeftRight,
                 count: page.props.staff_todo?.transfers,
                 countOf: 'need attention',
             },
+            { title: 'Income', href: income(), icon: ChartNoAxesColumn },
+            { title: 'Activity', href: activity(), icon: History },
         ],
     },
-    {
-        title: 'Reports',
-        icon: ChartNoAxesColumn,
-        items: [
-            { title: 'Income', href: income() },
-            { title: 'Activity', href: activity() },
-        ],
-    },
-    {
-        title: 'Settings',
-        icon: Settings,
-        isLink: true,
-        items: settingPages,
-    },
+    { title: 'Settings', icon: Settings, isLink: true, items: settingPages },
     {
         title: 'My account',
-        icon: UserRound,
         isClosed: true,
-        items: [
-            { title: 'My hosting', href: services() },
-            { title: 'My domains', href: domains() },
-            {
-                title: 'My invoices',
-                href: invoices(),
-                count: page.props.unpaid_invoices,
-                countOf: 'unpaid',
-            },
-        ],
+        items: [...ownItems.value, ownInvoices.value],
     },
 ]);
 
 const customerSections = computed<NavSection[]>(() => [
+    { title: 'Services', items: ownItems.value },
     {
-        title: 'Hosting',
-        icon: HardDrive,
-        items: [
-            { title: 'My hosting', href: services() },
-            { title: 'Order hosting', href: `${home.url()}#plans` },
-        ],
-    },
-    {
-        title: 'Domains',
-        icon: Globe,
-        items: [
-            { title: 'My domains', href: domains() },
-            { title: 'Register a domain', href: findDomain() },
-        ],
-    },
-    {
-        title: 'Billing',
-        icon: ReceiptText,
+        title: 'Order',
         items: [
             {
-                title: 'My invoices',
-                href: invoices(),
-                count: page.props.unpaid_invoices,
-                countOf: 'unpaid',
+                title: 'Order hosting',
+                href: `${home.url()}#plans`,
+                icon: ShoppingCart,
             },
+            { title: 'Register a domain', href: findDomain(), icon: Search },
         ],
     },
     {
-        title: 'Support',
-        icon: LifeBuoy,
+        title: 'Billing and support',
         items: [
+            ownInvoices.value,
             {
                 title: 'My tickets',
                 href: tickets(),
+                icon: LifeBuoy,
                 count: page.props.answered_tickets,
                 countOf: 'answered',
             },
-            { title: 'Open a ticket', href: openTicket() },
+            {
+                title: 'Open a ticket',
+                href: openTicket(),
+                icon: MessageSquarePlus,
+            },
         ],
     },
 ]);
@@ -197,8 +194,7 @@ const sections = computed(() => {
             return [
                 {
                     title: 'Customers',
-                    icon: Users,
-                    items: [staffTickets.value],
+                    items: [staffTickets.value, staffChats.value],
                 },
                 ...customerSections.value,
             ];
@@ -206,16 +202,27 @@ const sections = computed(() => {
             return customerSections.value;
     }
 });
+
+const area = computed(() => {
+    switch (page.props.auth.user?.role) {
+        case 'admin':
+            return 'Admin panel';
+        case 'staff':
+            return 'Staff';
+        default:
+            return 'Customer area';
+    }
+});
 </script>
 
 <template>
     <Sidebar collapsible="icon" variant="inset">
-        <SidebarHeader>
+        <SidebarHeader class="pb-0">
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
+                    <SidebarMenuButton size="lg" class="h-14" as-child>
                         <Link :href="dashboard()">
-                            <AppLogo />
+                            <AppLogo :note="area" />
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -226,17 +233,17 @@ const sections = computed(() => {
             <NavSections :home="start" :sections="sections" />
         </SidebarContent>
 
-        <SidebarFooter>
+        <SidebarFooter class="border-t">
             <SidebarMenu>
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         as-child
-                        tooltip="Visit home page"
-                        class="h-10 font-medium"
+                        tooltip="Visit the store"
+                        class="h-9 text-muted-foreground"
                     >
                         <Link :href="home()">
-                            <House aria-hidden="true" />
-                            <span>Visit home page</span>
+                            <ExternalLink aria-hidden="true" />
+                            <span>Visit the store</span>
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

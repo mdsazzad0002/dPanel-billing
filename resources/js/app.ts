@@ -16,7 +16,7 @@ void createInertiaApp({
             case name.startsWith('store/'):
                 return StoreLayout;
             case name.startsWith('auth/'):
-                return AuthLayout;
+                return [StoreLayout, AuthLayout];
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             case /^admin\/([A-Z]|emails\/)/.test(name):

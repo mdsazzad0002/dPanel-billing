@@ -44,9 +44,7 @@ const card = 'rounded-2xl border bg-card p-4 shadow-sm sm:p-6';
 <template>
     <Head title="Income" />
 
-    <div
-        class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-    >
+    <div class="mx-auto w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <PageHeader
             title="Income"
             description="What was received, less what was refunded, with tax. Credit that customers used is not counted again."

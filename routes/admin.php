@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AutomationSettingController;
 use App\Http\Controllers\Admin\BillingSettingController;
+use App\Http\Controllers\Admin\ChatController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CurrencyController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -30,13 +31,18 @@ use App\Http\Controllers\Admin\VpsPackageController;
 use App\Http\Middleware\LogActivity;
 use Illuminate\Support\Facades\Route;
 
-// Staff answer tickets; everything else is for administrators.
+// Staff answer tickets and chats; everything else is for administrators.
 Route::middleware(['auth', 'verified', 'staff', LogActivity::class])->prefix('admin')->name('admin.')->group(function () {
     Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
     Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
     Route::post('tickets/{ticket}/replies', [TicketController::class, 'reply'])->name('tickets.reply');
     Route::put('tickets/{ticket}/assignee', [TicketController::class, 'assign'])->name('tickets.assign');
     Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->name('tickets.close');
+
+    Route::get('chats', [ChatController::class, 'index'])->name('chats.index');
+    Route::get('chats/{chat}', [ChatController::class, 'show'])->name('chats.show');
+    Route::post('chats/{chat}/messages', [ChatController::class, 'reply'])->name('chats.reply');
+    Route::post('chats/{chat}/close', [ChatController::class, 'close'])->name('chats.close');
 });
 
 Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->prefix('admin')->name('admin.')->group(function () {
@@ -49,6 +55,8 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
     Route::get('servers/{server}/revoke', [ServerRevokeController::class, 'show'])->name('servers.revoke.show');
     Route::post('servers/{server}/revoke', [ServerRevokeController::class, 'store'])->name('servers.revoke.store');
     Route::post('servers/{server}/revoke/move', [ServerRevokeController::class, 'move'])->middleware('throttle:10,1')->name('servers.revoke.move');
+    Route::post('servers/{server}/revoke/moved', [ServerRevokeController::class, 'moved'])->middleware('throttle:10,1')->name('servers.revoke.moved');
+    Route::delete('servers/{server}/revoke/hosting', [ServerRevokeController::class, 'forget'])->name('servers.revoke.forget');
     Route::post('servers/{server}/vps-packages', [VpsPackageController::class, 'store'])->name('servers.vps-packages.store');
     Route::put('servers/{server}/vps-packages/{package}', [VpsPackageController::class, 'update'])->name('servers.vps-packages.update');
     Route::delete('servers/{server}/vps-packages/{package}', [VpsPackageController::class, 'destroy'])->name('servers.vps-packages.destroy');
@@ -59,6 +67,7 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
 
     Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+    Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'pdf'])->name('invoices.pdf');
     Route::post('invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('invoices.cancel');
     Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->name('invoices.payments.store');
@@ -70,6 +79,8 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
 
     Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+    Route::delete('customers-without-account', [CustomerController::class, 'clean'])->name('customers.clean');
+    Route::delete('customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
     Route::put('customers/{customer}/role', [CustomerController::class, 'role'])->name('customers.role');
     Route::post('customers/{customer}/login', [CustomerController::class, 'login'])->middleware('throttle:20,1')->name('customers.login');
     Route::post('customers/{customer}/credit', [CustomerController::class, 'credit'])->name('customers.credit');
@@ -79,6 +90,8 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
 
     Route::get('services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('services/{service}', [ServiceController::class, 'show'])->name('services.show');
+    Route::put('services/{service}', [ServiceController::class, 'update'])->middleware('throttle:20,1')->name('services.update');
+    Route::delete('services/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
     Route::post('services/{service}/login', [ServiceController::class, 'login'])->middleware('throttle:20,1')->name('services.login');
     Route::post('services/{service}/retry', [ServiceController::class, 'retry'])->name('services.retry');
     Route::post('services/{service}/suspend', [ServiceController::class, 'suspend'])->name('services.suspend');
@@ -97,6 +110,8 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
 
     Route::get('domains', [DomainController::class, 'index'])->name('domains.index');
     Route::get('domains/{domain}', [DomainController::class, 'show'])->name('domains.show');
+    Route::put('domains/{domain}', [DomainController::class, 'update'])->name('domains.update');
+    Route::delete('domains/{domain}', [DomainController::class, 'destroy'])->name('domains.destroy');
     Route::post('domains/{domain}/sync', [DomainController::class, 'sync'])->middleware('throttle:20,1')->name('domains.sync');
     Route::post('domains/{domain}/close', [DomainController::class, 'close'])->name('domains.close');
     Route::put('domains/{domain}/nameservers', [DomainController::class, 'nameservers'])->name('domains.nameservers');

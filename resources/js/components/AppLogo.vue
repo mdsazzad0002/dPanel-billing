@@ -2,6 +2,10 @@
 import { usePage } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 
+defineProps<{
+    /** Below the name: which part of the site this is. */ note?: string;
+}>();
+
 const page = usePage();
 </script>
 
@@ -19,6 +23,11 @@ const page = usePage();
         <span
             class="mb-0.5 truncate text-[0.9375rem] leading-tight font-bold tracking-tight"
             >{{ page.props.name }}</span
+        >
+        <span
+            v-if="note"
+            class="truncate text-xs font-normal text-muted-foreground"
+            >{{ note }}</span
         >
     </div>
 </template>

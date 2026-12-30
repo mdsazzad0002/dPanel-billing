@@ -6,7 +6,17 @@ defineProps<{ provider: SocialProvider['key'] }>();
 
 <template>
     <svg
-        v-if="provider === 'google'"
+        v-if="provider === 'dengrweb'"
+        viewBox="0 0 24 24"
+        class="size-4"
+        aria-hidden="true"
+    >
+        <rect width="24" height="24" rx="6" fill="#059669" />
+        <circle cx="12" cy="9" r="3.5" fill="#fff" />
+        <path fill="#fff" d="M5 19a7 7 0 0 1 14 0z" />
+    </svg>
+    <svg
+        v-else-if="provider === 'google'"
         viewBox="0 0 24 24"
         class="size-4"
         aria-hidden="true"

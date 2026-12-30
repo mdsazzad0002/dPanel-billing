@@ -12,6 +12,6 @@ trait ChoosesCountry
     {
         $chosen = $request->query('country');
 
-        return is_string($chosen) && in_array($chosen, Countries::codes(), true) ? $chosen : $request->user()?->profile?->country;
+        return is_string($chosen) && in_array($chosen, Countries::codes(), true) ? $chosen : $request->user()?->billingDefaults()['country'] ?? null;
     }
 }

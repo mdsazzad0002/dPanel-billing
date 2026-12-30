@@ -28,7 +28,7 @@ class LoginSettingController extends Controller
             'switches' => collect(self::SWITCHES)->mapWithKeys(fn (string $key): array => [$key => Setting::read($key) === '1']),
             'texts' => collect(self::TEXTS)->mapWithKeys(fn (string $key): array => [$key => Setting::read($key, '')]),
             'saved' => collect(self::SECRETS)->mapWithKeys(fn (string $key): array => [$key => LoginSettings::secret($key) !== null]),
-            'callbacks' => collect(SocialProvider::cases())->mapWithKeys(fn (SocialProvider $provider): array => [$provider->value => route('social.callback', $provider)]),
+            'callbacks' => collect(SocialProvider::cases())->reject->isSetInEnvironment()->mapWithKeys(fn (SocialProvider $provider): array => [$provider->value => route('social.callback', $provider)]),
             'mailIsReal' => ! in_array(config('mail.default'), ['log', 'array'], true),
             'canLogSms' => app()->environment('local', 'testing'),
         ]);

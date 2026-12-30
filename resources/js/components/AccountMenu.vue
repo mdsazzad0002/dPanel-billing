@@ -27,7 +27,12 @@ const { getInitials } = useInitials();
                 data-test="account-menu-button"
             >
                 <Avatar class="size-8">
-                    <AvatarImage v-if="user.avatar" :src="user.avatar" alt="" />
+                    <AvatarImage
+                        v-if="user.avatar"
+                        :src="user.avatar"
+                        alt=""
+                        referrer-policy="no-referrer"
+                    />
                     <AvatarFallback
                         class="bg-primary text-xs font-semibold text-primary-foreground"
                         >{{ getInitials(user.name) }}</AvatarFallback

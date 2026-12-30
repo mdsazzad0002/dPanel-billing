@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import DeleteRecord from '@/components/admin/DeleteRecord.vue';
 import Heading from '@/components/Heading.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import PageLinks from '@/components/PageLinks.vue';
 import SortHeader from '@/components/SortHeader.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { formatDate } from '@/lib/format';
-import { index, show } from '@/routes/admin/customers';
+import { clean, index, show } from '@/routes/admin/customers';
 import type { User } from '@/types';
 import { openRow, useListQuery } from '@/composables/useListQuery';
 import type { ListQuery } from '@/composables/useListQuery';
@@ -25,6 +27,8 @@ const props = defineProps<{
     }>;
     list: ListQuery;
     counts: Record<string, number>;
+    /** What is left of accounts that are gone: how many of each. */
+    orphans: Record<string, number>;
 }>();
 
 defineOptions({
@@ -34,6 +38,21 @@ defineOptions({
 const { isLoading, change, type, sortBy } = useListQuery(
     index.url(),
     () => props.list,
+);
+
+const orphanLabels: Record<string, string> = {
+    services: 'hosting',
+    domains: 'domains',
+    invoices: 'invoices',
+    orders: 'orders',
+    tickets: 'tickets',
+    credits: 'credit entries',
+    profiles: 'billing details',
+};
+const orphanList = computed(() =>
+    Object.entries(props.orphans)
+        .map(([key, count]) => `${orphanLabels[key] ?? key}: ${count}`)
+        .join(', '),
 );
 
 const filters = [
@@ -47,8 +66,32 @@ const filters = [
 <template>
     <Head title="All customers" />
 
-    <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div class="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <Heading title="All customers" description="Everyone with an account" />
+        <section
+            v-if="orphanList"
+            class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 text-sm"
+            aria-labelledby="orphans"
+        >
+            <div class="min-w-0 flex-1 basis-72 space-y-1">
+                <h2 id="orphans" class="font-medium">
+                    Data of customers who no longer exist
+                </h2>
+                <p>{{ orphanList }}</p>
+                <p class="text-muted-foreground">
+                    A new customer can get the number of an old one, and would
+                    then see this data.
+                </p>
+            </div>
+            <DeleteRecord
+                title="Delete the data of removed customers?"
+                label="Delete this data"
+                :form="clean.form()"
+            >
+                {{ orphanList }}. Payments go too. Accounts on servers and
+                domains at registrars are not touched.
+            </DeleteRecord>
+        </section>
         <div class="overflow-hidden rounded-2xl border bg-card shadow-sm">
             <ListToolbar
                 :filters="filters"

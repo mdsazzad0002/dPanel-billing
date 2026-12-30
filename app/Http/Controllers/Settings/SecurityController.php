@@ -24,6 +24,8 @@ class SecurityController extends Controller
             'canManageTwoFactor' => Features::canManageTwoFactorAuthentication(),
             /* @end-chisel-2fa */
             'hasPassword' => $request->user()->hasPassword(),
+            'needsCurrentPassword' => $request->user()->hasPassword() && ! PasswordUpdateRequest::knowsWithoutPassword($request),
+            'confirmingProviders' => $request->user()->confirmingProviders(),
             'providers' => LoginSettings::enabledProviders(),
             'connected' => $request->user()->socialAccounts()->pluck('provider'),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
@@ -49,6 +51,7 @@ class SecurityController extends Controller
         $request->user()->update([
             'password' => $request->password,
         ]);
+        $request->session()->forget(PasswordUpdateRequest::CONFIRMED_ELSEWHERE);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 

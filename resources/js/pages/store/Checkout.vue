@@ -89,7 +89,7 @@ function reload(changes: {
 <template>
     <Head :title="`Order ${plan.name}`" />
 
-    <div class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <div class="mx-auto w-full store-width px-4 py-8 sm:px-6 sm:py-12">
         <Link
             :href="home({ query: { currency } })"
             class="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"

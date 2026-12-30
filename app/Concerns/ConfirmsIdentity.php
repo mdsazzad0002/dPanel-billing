@@ -12,13 +12,21 @@ trait ConfirmsIdentity
 {
     use PasswordValidationRules;
 
+    public const CONFIRMED_ELSEWHERE = 'auth.provider_confirmed_at';
+
+    /** Just logged in again at Dengrweb Accounts: then a password that they forgot, or never knew, is not needed. */
+    public static function knowsWithoutPassword(Request $request): bool
+    {
+        return Date::now()->unix() - (int) $request->session()->get(self::CONFIRMED_ELSEWHERE, 0) <= 600;
+    }
+
     /** @return array<string, array<mixed>> */
     protected function identityRules(Request $request, string $field): array
     {
         /** @var User $user */
         $user = $request->user();
         if ($user->hasPassword()) {
-            return [$field => $this->currentPasswordRules()];
+            return self::knowsWithoutPassword($request) ? [] : [$field => $this->currentPasswordRules()];
         }
 
         $confirmedAt = (int) $request->session()->get('auth.password_confirmed_at', 0);

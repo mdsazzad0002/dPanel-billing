@@ -18,6 +18,7 @@ use App\Models\Credit;
 use App\Models\User;
 use App\Services\Billing\BillingException;
 use App\Services\Billing\CreditLedger;
+use App\Services\RecordRemover;
 use App\Support\Currencies;
 use App\Support\LoginTokens;
 use App\Support\Money;
@@ -36,7 +37,7 @@ class CustomerController extends Controller
 
     private const ROWS = 10;
 
-    public function index(Request $request): Response
+    public function index(Request $request, RecordRemover $remover): Response
     {
         $roles = array_column(UserRole::cases(), 'value');
         $list = $this->listQuery($request, $roles, ['name', 'created_at']);
@@ -59,6 +60,7 @@ class CustomerController extends Controller
                 'created_at' => $user->created_at?->toIso8601String(),
             ]),
             'list' => $list,
+            'orphans' => (object) $remover->orphans(),
             'counts' => ['' => (int) $counts->sum(), ...array_fill_keys($roles, 0), ...array_map(intval(...), $counts->all())],
         ]);
     }
@@ -72,6 +74,7 @@ class CustomerController extends Controller
                 'email_verified_at' => $customer->email_verified_at?->toIso8601String(),
                 'created_at' => $customer->created_at?->toIso8601String(),
             ],
+            'dengrweb' => $customer->dengrwebAccount()?->only(['avatar', 'phone', 'gender']),
             'profile' => $customer->profile?->only(ClientProfile::FIELDS),
             'credit' => $credits->balances($customer),
             'credits' => $customer->credits()->latest('id')->limit(50)->get()->map(fn (Credit $credit) => [
@@ -124,6 +127,33 @@ class CustomerController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Credit changed.')]);
 
         return to_route('admin.customers.show', ['customer' => $customer, 'tab' => 'credit']);
+    }
+
+    public function destroy(Request $request, User $customer, RecordRemover $remover): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], ['confirm.*' => __('Type DELETE to confirm.')]);
+        try {
+            $remover->customer($customer);
+        } catch (BillingException $e) {
+            throw ValidationException::withMessages(['confirm' => $e->getMessage()]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Customer deleted. Nothing was changed on servers and at registrars.')]);
+
+        return to_route('admin.customers.index');
+    }
+
+    /** What is left of accounts that are gone. */
+    public function clean(Request $request, RecordRemover $remover): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], ['confirm.*' => __('Type DELETE to confirm.')]);
+        try {
+            $remover->removeOrphans();
+        } catch (BillingException $e) {
+            throw ValidationException::withMessages(['confirm' => $e->getMessage()]);
+        }
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Deleted.')]);
+
+        return to_route('admin.customers.index');
     }
 
     public function login(Request $request, User $customer): BaseResponse

@@ -66,7 +66,7 @@ const fields = [
                 @change="
                     emit('country', ($event.target as HTMLSelectElement).value)
                 "
-                class="h-9 w-full rounded-2xl border border-input bg-card px-3 text-sm shadow-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20 dark:bg-input/30"
+                class="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20 dark:bg-input/30"
             >
                 <option value="">Choose a country</option>
                 <option

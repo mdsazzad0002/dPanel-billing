@@ -2,6 +2,8 @@
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
 import { RotateCcw, TriangleAlert } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import DeleteRecord from '@/components/admin/DeleteRecord.vue';
+import EditService from '@/components/admin/EditService.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
 import TransferPanel from '@/components/admin/TransferPanel.vue';
 import InputError from '@/components/InputError.vue';
@@ -34,6 +36,7 @@ import {
     index,
     login,
     owner as changeOwner,
+    destroy,
     plan as changePlan,
     restore,
     retry,
@@ -56,8 +59,11 @@ const props = defineProps<{
         delete_after: string | null;
     };
     usage?: ServiceUsageData | null;
-    customer: { id: number; name: string; email: string };
+    customer: { id: number | null; name: string; email: string };
     server: { id: number; name: string } | null;
+    /** Those it can be on, also when they take no new orders. */
+    servers: { id: number; name: string; type: 'dpanel' | 'proxmox' }[];
+    amount_input: string;
     vps: {
         vm_id: number | null;
         hostname: string | null;
@@ -133,6 +139,7 @@ const accountDetails = computed(() => [
 
 const actionLabels: Record<string, string> = {
     activated: 'Account made',
+    corrected: 'Changed by hand',
     imported: 'Taken over from the panel',
     failed: 'Did not work',
     suspended: 'Suspended',
@@ -159,18 +166,18 @@ const textLink =
 <template>
     <Head :title="`${service.plan_name}, ${customer.name}`" />
 
-    <div
-        class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-    >
+    <div class="mx-auto w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <PageHeader
             :title="service.plan_name"
-            :description="`${customer.name}, ${customer.email}`"
+            :description="
+                [customer.name, customer.email].filter(Boolean).join(', ')
+            "
         >
             <template #status
                 ><ServiceStatusBadge :status="service.status"
             /></template>
 
-            <Button variant="outline" as-child
+            <Button v-if="customer.id" variant="outline" as-child
                 ><Link :href="showCustomer(customer.id)">Customer</Link></Button
             >
             <Form
@@ -221,6 +228,24 @@ const textLink =
                 @click="dialog = 'terminate'"
                 >Terminate</Button
             >
+            <EditService
+                :service="service"
+                :amount="amount_input"
+                :email="customer.email"
+                :server="server"
+                :servers="servers"
+                :vps="vps"
+            />
+            <DeleteRecord
+                title="Delete this hosting from billing?"
+                :form="destroy.form(service.id)"
+                invoices
+            >
+                For hosting that was added by mistake. It disappears here with
+                its history. The account on
+                {{ server?.name ?? 'the server' }} is not deleted: if it should
+                go too, terminate it first.
+            </DeleteRecord>
         </PageHeader>
         <InputError role="alert" :message="page.props.errors.service" />
         <TransferPanel

@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
-import { Check, Eye, RefreshCw, RotateCcw, TriangleAlert } from '@lucide/vue';
+import {
+    Check,
+    Eye,
+    Pencil,
+    RefreshCw,
+    RotateCcw,
+    TriangleAlert,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import DomainStatusBadge from '@/components/DomainStatusBadge.vue';
+import DeleteRecord from '@/components/admin/DeleteRecord.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
 import InputError from '@/components/InputError.vue';
 import InvoiceStatusBadge from '@/components/InvoiceStatusBadge.vue';
@@ -28,9 +36,11 @@ import {
 import { done, retry } from '@/routes/admin/domain-orders';
 import {
     close as closeDomain,
+    destroy,
     index,
     nameservers as changeNameservers,
     sync,
+    update,
 } from '@/routes/admin/domains';
 import { show as showCustomer } from '@/routes/admin/customers';
 import { show as showInvoice } from '@/routes/admin/invoices';
@@ -59,7 +69,10 @@ const props = defineProps<{
         registered_at: string | null;
         synced_at: string | null;
     };
-    customer: { id: number; name: string; email: string };
+    customer: { id: number | null; name: string; email: string };
+    registrar_key: string;
+    /** Names, by key. */
+    registrars: Record<string, string>;
     owner: Contact | null;
     waiting: WaitingOrder[];
     /** By order; only there after the staff asked for them. */
@@ -88,7 +101,7 @@ const tabs = [
 ];
 
 const page = usePage();
-const dialog = ref<'nameservers' | 'close' | 'done' | null>(null);
+const dialog = ref<'nameservers' | 'close' | 'done' | 'edit' | null>(null);
 const finishing = ref<WaitingOrder | null>(null);
 const close = () => (dialog.value = null);
 const onOpenChange = (open: boolean) => {
@@ -177,6 +190,7 @@ const actionLabels: Record<string, string> = {
     renewal_on: 'Renewal invoices on',
     renewal_off: 'Renewal invoices off',
     waiting: 'Waits for the staff',
+    corrected: 'Changed by hand',
 };
 
 const card = 'rounded-xl border bg-card p-4 shadow-xs sm:p-6';
@@ -187,17 +201,17 @@ const control =
 <template>
     <Head :title="`${domain.name}, ${customer.name}`" />
 
-    <div
-        class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-    >
+    <div class="mx-auto w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <PageHeader
             :title="domain.name"
-            :description="`${customer.name}, ${customer.email}`"
+            :description="
+                [customer.name, customer.email].filter(Boolean).join(', ')
+            "
         >
             <template #status
                 ><DomainStatusBadge :status="domain.status"
             /></template>
-            <Button variant="outline" as-child
+            <Button v-if="customer.id" variant="outline" as-child
                 ><Link :href="showCustomer(customer.id)">Customer</Link></Button
             >
 
@@ -219,6 +233,18 @@ const control =
                 @click="dialog = 'close'"
                 >Close</Button
             >
+            <Button variant="outline" @click="dialog = 'edit'">
+                <Pencil aria-hidden="true" />
+                Edit
+            </Button>
+            <DeleteRecord
+                :title="`Delete ${domain.name} from billing?`"
+                :form="destroy.form(domain.id)"
+                invoices
+            >
+                For a domain that was added by mistake. It disappears here with
+                its history. At the registrar it stays as it is.
+            </DeleteRecord>
         </PageHeader>
         <InputError role="alert" :message="page.props.errors.domain" />
 
@@ -561,6 +587,96 @@ const control =
                     <Button type="submit" :disabled="processing">
                         <Spinner v-if="processing" />
                         Mark as done
+                    </Button>
+                </DialogFooter>
+            </Form>
+        </DialogContent>
+    </Dialog>
+
+    <Dialog :open="dialog === 'edit'" @update:open="onOpenChange">
+        <DialogContent>
+            <DialogTitle class="wrap-anywhere"
+                >Edit {{ domain.name }}</DialogTitle
+            >
+            <DialogDescription>
+                For a domain you moved yourself, or details that are wrong. Only
+                billing changes: nothing happens at a registrar, and the
+                customer gets no email.
+            </DialogDescription>
+            <Form
+                v-bind="update.form(domain.id)"
+                class="space-y-5"
+                v-slot="{ errors, processing }"
+                @success="close"
+            >
+                <div class="grid gap-2">
+                    <Label for="edit-registrar">Registrar it is at now</Label>
+                    <select
+                        id="edit-registrar"
+                        name="registrar"
+                        :class="control"
+                        :value="registrar_key"
+                    >
+                        <option
+                            v-if="!(registrar_key in registrars)"
+                            :value="registrar_key"
+                        >
+                            {{ domain.registrar }}
+                        </option>
+                        <option
+                            v-for="(name, key) in registrars"
+                            :key="key"
+                            :value="key"
+                        >
+                            {{ name }}
+                        </option>
+                    </select>
+                    <InputError :message="errors.registrar" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="edit-status">Status</Label>
+                    <select
+                        id="edit-status"
+                        name="status"
+                        :class="control"
+                        :value="domain.status"
+                    >
+                        <option
+                            v-if="
+                                !['active', 'expired', 'closed'].includes(
+                                    domain.status,
+                                )
+                            "
+                            :value="domain.status"
+                        >
+                            As it is now
+                        </option>
+                        <option value="active">Active</option>
+                        <option value="expired">Expired</option>
+                        <option value="closed">Closed</option>
+                    </select>
+                    <InputError :message="errors.status" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="edit-end">End date</Label>
+                    <Input
+                        id="edit-end"
+                        name="expires_at"
+                        type="date"
+                        :default-value="domain.expires_at?.slice(0, 10) ?? ''"
+                    />
+                    <InputError :message="errors.expires_at" />
+                </div>
+                <InputError role="alert" :message="errors.domain" />
+                <DialogFooter class="gap-2">
+                    <DialogClose as-child>
+                        <Button variant="secondary" type="button"
+                            >Cancel</Button
+                        >
+                    </DialogClose>
+                    <Button type="submit" :disabled="processing">
+                        <Spinner v-if="processing" />
+                        Save
                     </Button>
                 </DialogFooter>
             </Form>

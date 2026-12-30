@@ -11,7 +11,9 @@ use App\Models\Service;
 use App\Models\ServiceTransfer;
 use App\Services\Billing\BillingException;
 use App\Services\Provisioning\ProvisioningException;
+use App\Services\Provisioning\ServiceCorrector;
 use App\Services\Provisioning\ServiceMover;
+use App\Services\RecordRemover;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +41,7 @@ class ServerRevokeController extends Controller
             ]),
             'movable' => $services->filter($this->isMovable(...))->count(),
             'targets' => $this->mover->targets($server)->map->only(['id', 'name'])->values(),
+            'others' => Server::query()->where('type', $server->type)->whereKeyNot($server->id)->orderBy('name')->get(['id', 'name']),
             'open_orders' => OrderItem::holdingPlace()->where('server_id', $server->id)->whereNull('service_id')->count(),
             'arriving' => ServiceTransfer::query()->tap(ServiceTransfer::open(...))->where('to_server_id', $server->id)->count(),
             'closed' => $server->closedAccounts(),
@@ -81,6 +84,39 @@ class ServerRevokeController extends Controller
         Inertia::flash('problems', $problems);
 
         return $this->done($server, trans_choice('{0} No hosting could be moved.|{1} :count hosting account is being copied.|[2,*] :count hosting accounts are being copied.', $started), $problems === [] && $started > 0 ? 'success' : 'warning');
+    }
+
+    /** The staff moved everything themselves; only our records follow. */
+    public function moved(Request $request, Server $server, ServiceCorrector $corrector): RedirectResponse
+    {
+        $data = $request->validate(['to_server_id' => ['required', 'integer', 'exists:servers,id'], 'connect' => ['boolean']]);
+        try {
+            $result = $corrector->moveAll($server, Server::query()->findOrFail((int) $data['to_server_id']), $request->boolean('connect'), $request->user());
+        } catch (BillingException|ProvisioningException $e) {
+            throw ValidationException::withMessages(['to_server_id' => $e->getMessage()]);
+        }
+        Inertia::flash('problems', $result['problems']);
+
+        return $this->done($server, trans_choice('{0} Nothing was changed.|{1} :count hosting account is on the new server now.|[2,*] :count hosting accounts are on the new server now.', $result['done']), $result['problems'] === [] ? 'success' : 'warning');
+    }
+
+    /** Hosting that was never real, such as that of a server added by mistake. */
+    public function forget(Request $request, Server $server, RecordRemover $remover): RedirectResponse
+    {
+        $request->validate(['confirm' => ['required', 'in:DELETE']], ['confirm.*' => __('Type DELETE to confirm.')]);
+        $done = 0;
+        $problems = [];
+        foreach ($server->services()->with('user')->orderBy('id')->get() as $service) {
+            try {
+                $remover->service($service, $request->boolean('with_invoices'));
+                $done++;
+            } catch (BillingException|ProvisioningException $e) {
+                $problems[] = "{$service->plan_name}, {$service->user->email}: {$e->getMessage()}";
+            }
+        }
+        Inertia::flash('problems', $problems);
+
+        return $this->done($server, trans_choice('{0} Nothing was deleted.|{1} :count hosting account was deleted.|[2,*] :count hosting accounts were deleted.', $done), $problems === [] ? 'success' : 'warning');
     }
 
     private function isMovable(Service $service): bool

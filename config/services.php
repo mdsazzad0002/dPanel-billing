@@ -28,6 +28,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Dengrweb Accounts, one of the ways to log in. On when both the ID and the secret are there.
+    'dengrweb' => [
+        'url' => env('DAUTH_URL', 'https://accounts.dengrweb.com'),
+        'client_id' => env('DAUTH_CLIENT_ID'),
+        'client_secret' => env('DAUTH_CLIENT_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

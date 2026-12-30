@@ -169,6 +169,26 @@ class DomainManager
         });
     }
 
+    /** The record says what the staff know. The registrar is not asked and the customer gets no email. */
+    public function correct(Domain $domain, string $registrar, DomainStatus $status, ?string $expiresOn, User $staff): void
+    {
+        $this->exclusively($domain, function (Domain $domain) use ($registrar, $status, $expiresOn, $staff): void {
+            $isOpen = $status !== DomainStatus::Closed;
+            if ($isOpen && Domain::query()->where('claim', $domain->name)->whereKeyNot($domain->id)->exists()) {
+                throw new BillingException(__('Another customer has this domain now.'));
+            }
+            $values = ['registrar' => $registrar, 'status' => $status, 'claim' => $isOpen ? $domain->name : null];
+            if ($expiresOn !== $domain->expires_at?->toDateString()) {
+                // At noon it is the same date in almost every time zone.
+                $values['expires_at'] = $expiresOn === null ? null : CarbonImmutable::parse($expiresOn)->setTime(12, 0);
+            }
+            if (! $isOpen) {
+                $values['auto_renew'] = false;
+            }
+            $this->change($domain, $values, 'corrected', $staff, "{$registrar}, {$status->value}, ".($expiresOn ?? 'no end date'));
+        });
+    }
+
     public function canBeSynced(Domain $domain): bool
     {
         return in_array($domain->status, [DomainStatus::Active, DomainStatus::Expired, DomainStatus::Transferring], true);
@@ -314,7 +334,7 @@ class DomainManager
     }
 
     /** @param callable(Domain): void $action gets the domain as it is now */
-    private function exclusively(Domain $domain, callable $action): void
+    public function exclusively(Domain $domain, callable $action): void
     {
         try {
             Cache::lock("domain:{$domain->name}", 180)->block(5, function () use ($domain, $action): void {

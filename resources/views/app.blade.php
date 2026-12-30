@@ -33,9 +33,15 @@
         {{-- The company's colour; resources/js/lib/brand.ts keeps it up to date after a save --}}
         <style id="brand">@if ($color = $page['props']['brand']['color'] ?? null)html:root, html.dark { --primary: {{ $color }}; --primary-foreground: {{ $page['props']['brand']['on_color'] }}; --ring: {{ $color }}; }@endif</style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        {{-- Made from the logo or icon in Settings --}}
+        @if ($favicon = \App\Support\SiteIcons::url('favicon.ico'))
+        <link rel="icon" href="{{ $favicon }}" sizes="16x16 32x32 48x48">
+        <link rel="icon" href="{{ \App\Support\SiteIcons::url('icon-32.png') }}" type="image/png" sizes="32x32">
+        <link rel="icon" href="{{ \App\Support\SiteIcons::url('icon-192.png') }}" type="image/png" sizes="192x192">
+        <link rel="apple-touch-icon" href="{{ \App\Support\SiteIcons::url('apple-touch-icon.png') }}">
+        @endif
+        <link rel="manifest" href="/site.webmanifest">
+        <meta name="theme-color" content="{{ $page['props']['brand']['color'] ?? '#ffffff' }}">
 
         @fonts
 

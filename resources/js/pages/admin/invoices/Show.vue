@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import DeleteRecord from '@/components/admin/DeleteRecord.vue';
 import PageHeader from '@/components/admin/PageHeader.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import type { Tone } from '@/components/StatusPill.vue';
@@ -12,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { cycleLabels, formatDateTime, formatMoney } from '@/lib/format';
 import { show as showCustomer } from '@/routes/admin/customers';
 import { show as showDomain } from '@/routes/admin/domains';
-import { cancel, index, pdf } from '@/routes/admin/invoices';
+import { cancel, destroy, index, pdf } from '@/routes/admin/invoices';
 import { store as recordPayment } from '@/routes/admin/invoices/payments';
 import { approve, refund, reject } from '@/routes/admin/payments';
 import { decide } from '@/routes/admin/refunds';
@@ -22,7 +23,7 @@ type RefundTo = 'credit' | 'gateway' | 'outside';
 
 defineProps<{
     invoice: InvoiceDetails;
-    customer_id: number;
+    customer_id: number | null;
     coupon: string | null;
     order_items: {
         id: number;
@@ -96,9 +97,7 @@ const statusLabels: Record<PaymentStatus, string> = {
 <template>
     <Head :title="`Invoice ${invoice.number}`" />
 
-    <div
-        class="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-    >
+    <div class="mx-auto w-full space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <PageHeader
             :title="`Invoice ${invoice.number}`"
             :description="
@@ -114,7 +113,7 @@ const statusLabels: Record<PaymentStatus, string> = {
             <template #status
                 ><InvoiceStatusBadge :invoice="invoice"
             /></template>
-            <Button variant="outline" as-child
+            <Button v-if="customer_id" variant="outline" as-child
                 ><Link :href="showCustomer(customer_id)">Customer</Link></Button
             >
             <Button variant="outline" as-child>
@@ -140,6 +139,15 @@ const statusLabels: Record<PaymentStatus, string> = {
                     >Cancel invoice</Button
                 ></Form
             >
+            <DeleteRecord
+                :title="`Delete invoice ${invoice.number}?`"
+                :form="destroy.form(invoice.id)"
+            >
+                It disappears with its payments and refunds, also from the
+                reports. No money is sent back; credit that paid it returns to
+                the customer. Hosting and domains stay. To keep a real invoice
+                in your books, cancel it instead.
+            </DeleteRecord>
         </PageHeader>
         <InputError :message="page.props.errors.payment" />
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">

@@ -44,7 +44,7 @@ const filters = [
 <template>
     <Head title="All tickets" />
 
-    <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div class="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <Heading
             title="All tickets"
             description="Questions of your customers; who waits the longest comes first"

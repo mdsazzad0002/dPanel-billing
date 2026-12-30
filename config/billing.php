@@ -20,6 +20,9 @@ return [
     */
     'require_staff_2fa' => (bool) env('BILLING_REQUIRE_STAFF_2FA', env('APP_ENV', 'production') !== 'local'),
 
+    // Country of an IP address: files of the package geoip-database. Without them the country stays empty.
+    'geoip_path' => env('BILLING_GEOIP_PATH', '/usr/share/GeoIP'),
+
     'monitoring' => [
         // A new state must be seen this many checks in a row before it counts.
         'confirm_checks' => 2,

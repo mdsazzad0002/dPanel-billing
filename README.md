@@ -122,6 +122,14 @@ Someone who does not know their password here can log in again with Dengrweb Acc
 
 Someone who already has an account here with the same verified email gets into that one. Administrators and staff first connect it themselves under **Security**.
 
+### AI in the live chat
+
+Add a gateway under **Settings, AI assistant**: an API key of Claude, or of any service with the chat API of OpenAI. The AI then answers in the live chat with the plans and prices that are for sale and what you write in the notes. It hands the chat over when a person has to answer, and keeps quiet once somebody of the staff wrote. The messages of the chat go to that service; names, email and IP addresses do not, unless somebody types them.
+
+### Where visitors come from
+
+The live chat shows the IP address, country, device and page of a visitor, and **Live chat, Report** counts them. The country comes from files on the server, so no address is sent anywhere: `apt install geoip-database`, in `/usr/share/GeoIP` or the folder in `BILLING_GEOIP_PATH`. Without them the country stays empty. IP addresses are removed a year after the last message.
+
 ### Live chat
 
 The chat works at once, and asks for new messages every few seconds. With a WebSocket server they arrive immediately:

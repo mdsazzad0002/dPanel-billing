@@ -13,6 +13,9 @@ const SEEN = 'chat.seen';
 
 type Fields = Record<'message' | 'name' | 'email', string>;
 
+/** The AI gives up earlier. */
+const AI_SECONDS = 60;
+
 /** The own conversation of a visitor or customer. */
 export function useChat(isReading: Ref<boolean>, isOpen: Ref<boolean>) {
     const page = usePage();
@@ -21,6 +24,8 @@ export function useChat(isReading: Ref<boolean>, isOpen: Ref<boolean>) {
     const online = ref(page.props.live_chat.online);
     const isLoaded = ref(false);
     const isSending = ref(false);
+    const isAiWriting = ref(false);
+    let aiTimer: ReturnType<typeof setTimeout> | undefined;
     const errors = ref<Partial<Fields>>({});
     const seen = ref(0);
     let channel: Channel | undefined;
@@ -42,6 +47,10 @@ export function useChat(isReading: Ref<boolean>, isOpen: Ref<boolean>) {
             messages.value = [...messages.value, ...fresh].sort(
                 (a, b) => a.id - b.id,
             );
+
+            if (fresh.some((item) => item.is_staff)) {
+                isAiWriting.value = false;
+            }
         }
     }
 
@@ -111,11 +120,23 @@ export function useChat(isReading: Ref<boolean>, isOpen: Ref<boolean>) {
                     'Content-Type': 'application/json',
                     'X-XSRF-TOKEN': xsrfToken(),
                 },
-                body: JSON.stringify({ ...fields, after: lastId() }),
+                body: JSON.stringify({
+                    ...fields,
+                    after: lastId(),
+                    referrer: document.referrer,
+                }),
             });
 
             if (response.ok) {
-                await take((await response.json()) as ChatAnswer);
+                const answer = (await response.json()) as ChatAnswer;
+                await take(answer);
+                isAiWriting.value =
+                    answer.is_ai_writing && !messages.value.at(-1)?.is_staff;
+                clearTimeout(aiTimer);
+                aiTimer = setTimeout(
+                    () => (isAiWriting.value = false),
+                    AI_SECONDS * 1000,
+                );
 
                 return true;
             }
@@ -189,6 +210,7 @@ export function useChat(isReading: Ref<boolean>, isOpen: Ref<boolean>) {
         }
     });
     onBeforeUnmount(() => {
+        clearTimeout(aiTimer);
         channel?.unbind_all();
         channel?.unsubscribe();
     });
@@ -200,6 +222,7 @@ export function useChat(isReading: Ref<boolean>, isOpen: Ref<boolean>) {
         unread,
         isLoaded,
         isSending,
+        isAiWriting,
         errors,
         send,
     };

@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import { Form, Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useIntervalFn } from '@vueuse/core';
-import { ArrowLeft, MessageCircle, SendHorizontal } from '@lucide/vue';
+import {
+    ArrowLeft,
+    Bot,
+    ChartNoAxesColumn,
+    MessageCircle,
+    SendHorizontal,
+} from '@lucide/vue';
 import type { Channel } from 'pusher-js';
 import { onBeforeUnmount, onMounted } from 'vue';
+import ChatVisitorDetails from '@/components/admin/ChatVisitorDetails.vue';
 import ChatMessages from '@/components/ChatMessages.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import TicketStatusBadge from '@/components/TicketStatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/lib/format';
+import { countryName, formatDateTime } from '@/lib/format';
 import { isLive, openSocket } from '@/lib/socket';
-import { close, index, reply, show } from '@/routes/admin/chats';
+import { close, index, reply, report, show } from '@/routes/admin/chats';
 import { show as showCustomer } from '@/routes/admin/customers';
-import type { ChatMessage } from '@/types/chat';
+import type { ChatMessage, ChatVisitor } from '@/types/chat';
 import type { TicketStatus } from '@/types/ticket';
 
 defineProps<{
@@ -21,18 +28,25 @@ defineProps<{
         id: number;
         name: string;
         status: TicketStatus;
+        country: string | null;
         last_message: string | null;
         last_message_at: string | null;
     }[];
-    chat: {
-        id: number;
-        name: string;
-        email: string;
-        status: TicketStatus;
-        user_id: number | null;
-        assignee: string | null;
-        messages: ChatMessage[];
-    } | null;
+    chat:
+        | ({
+              id: number;
+              name: string;
+              email: string;
+              status: TicketStatus;
+              user_id: number | null;
+              assignee: string | null;
+              started_at: string | null;
+              /** Other chats from the same address. */
+              same_ip: number;
+              has_ai: boolean;
+              messages: ChatMessage[];
+          } & ChatVisitor)
+        | null;
 }>();
 
 defineOptions({
@@ -85,10 +99,21 @@ function onEnter(event: KeyboardEvent): void {
     <Head title="Live chat" />
 
     <div class="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <Heading
-            title="Live chat"
-            description="Visitors see that you are online while this page is open"
-        />
+        <div class="flex flex-wrap items-start justify-between gap-x-4">
+            <Heading
+                title="Live chat"
+                description="Visitors see that you are online while this page is open"
+            />
+            <Button
+                v-if="page.props.auth.user.role === 'admin'"
+                variant="outline"
+                class="mb-6"
+                as-child
+                ><Link :href="report()"
+                    ><ChartNoAxesColumn aria-hidden="true" /> Report</Link
+                ></Button
+            >
+        </div>
 
         <div
             class="grid h-[calc(100svh-14rem)] min-h-[28rem] overflow-hidden rounded-2xl border bg-card shadow-sm lg:grid-cols-[20rem_minmax(0,1fr)]"
@@ -128,9 +153,10 @@ function onEnter(event: KeyboardEvent): void {
                             >
                             <span
                                 class="mt-0.5 block text-xs text-muted-foreground"
-                                >{{
-                                    formatDateTime(item.last_message_at)
-                                }}</span
+                                >{{ formatDateTime(item.last_message_at)
+                                }}<template v-if="item.country">
+                                    · {{ countryName(item.country) }}</template
+                                ></span
                             >
                         </Link>
                     </li>
@@ -192,6 +218,18 @@ function onEnter(event: KeyboardEvent): void {
                         ></Form
                     >
                 </header>
+                <ChatVisitorDetails :chat="chat" />
+                <p
+                    v-if="chat.has_ai && chat.status !== 'closed'"
+                    class="flex items-center gap-2 border-b bg-primary/5 px-4 py-2 text-xs"
+                >
+                    <Bot
+                        class="size-4 shrink-0 text-primary"
+                        aria-hidden="true"
+                    />
+                    The AI answers here. When you write, it stops until the chat
+                    is closed.
+                </p>
                 <ChatMessages
                     :key="chat.id"
                     :messages="chat.messages"

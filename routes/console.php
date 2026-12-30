@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Models\Chat;
 use App\Models\ServerCheck;
 use Illuminate\Support\Facades\Schedule;
 
@@ -14,6 +15,7 @@ Schedule::command('billing:sync-domains')->everySixHours()->withoutOverlapping(6
 Schedule::command('billing:purge-vps')->dailyAt('04:30')->withoutOverlapping(60);
 Schedule::command('billing:automate')->hourly()->withoutOverlapping(60);
 Schedule::command('model:prune', ['--model' => [ServerCheck::class, ActivityLog::class]])->daily();
+Schedule::call(fn () => Chat::query()->whereNotNull('ip')->where('last_message_at', '<', now()->subDays(Chat::KEEP_IP_DAYS))->update(['ip' => null]))->daily()->name('forget-chat-addresses');
 
 // One cron entry is enough: it also works through the queue.
 Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping(5)->runInBackground();

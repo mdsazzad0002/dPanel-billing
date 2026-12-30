@@ -28,8 +28,17 @@ import { create as openTicket } from '@/routes/tickets';
 
 const page = usePage();
 const isReading = computed(() => isOpen.value && tab.value === 'messages');
-const { chat, messages, online, unread, isLoaded, isSending, errors, send } =
-    useChat(isReading, isOpen);
+const {
+    chat,
+    messages,
+    online,
+    unread,
+    isLoaded,
+    isSending,
+    isAiWriting,
+    errors,
+    send,
+} = useChat(isReading, isOpen);
 
 const form = reactive({ message: '', name: '', email: '' });
 const launcher = ref<HTMLButtonElement>();
@@ -43,7 +52,11 @@ const asksWho = computed(
     () => isLoaded.value && !chat.value && !page.props.auth.user,
 );
 const presence = computed(() =>
-    online.value ? 'We are online now' : 'Leave a message, we answer here',
+    online.value
+        ? 'We are online now'
+        : page.props.live_chat.has_ai
+          ? 'Our AI assistant answers right away'
+          : 'Leave a message, we answer here',
 );
 
 const tabs: { value: ChatTab; label: string; icon: typeof House }[] = [
@@ -219,7 +232,11 @@ useEventListener('keydown', (event: KeyboardEvent) => {
                         />{{ presence }}
                     </p>
                 </header>
-                <ChatMessages :messages="messages" side="customer">
+                <ChatMessages
+                    :messages="messages"
+                    side="customer"
+                    :is-ai-writing="isAiWriting"
+                >
                     <p
                         class="max-w-[85%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5 text-sm"
                     >

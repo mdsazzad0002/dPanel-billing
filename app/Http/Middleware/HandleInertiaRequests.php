@@ -18,6 +18,7 @@ use App\Services\Domains\RegistrarManager;
 use App\Services\Payments\GatewayManager;
 use App\Services\Payments\PaymentGateway;
 use App\Services\Support\ChatDesk;
+use App\Support\AiSettings;
 use App\Support\Branding;
 use App\Support\Currencies;
 use App\Support\Impersonation;
@@ -74,7 +75,7 @@ class HandleInertiaRequests extends Middleware
                 fn (PaymentGateway $gateway) => $gateway->name(),
                 app(GatewayManager::class)->usable(Currencies::choose($request)),
             )),
-            'live_chat' => fn () => ['online' => app(ChatDesk::class)->isStaffOnline(), 'socket' => $this->socket()],
+            'live_chat' => fn () => ['online' => app(ChatDesk::class)->isStaffOnline(), 'has_ai' => AiSettings::answersChats(app(ChatDesk::class)->isStaffOnline()), 'socket' => $this->socket()],
             'brand' => Branding::current(),
             'auth' => [
                 'user' => fn () => $request->user() === null ? null : [

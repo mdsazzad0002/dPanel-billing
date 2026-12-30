@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityController;
+use App\Http\Controllers\Admin\AiSettingController;
 use App\Http\Controllers\Admin\AutomationSettingController;
 use App\Http\Controllers\Admin\BillingSettingController;
 use App\Http\Controllers\Admin\ChatController;
+use App\Http\Controllers\Admin\ChatReportController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CurrencyController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -40,7 +42,7 @@ Route::middleware(['auth', 'verified', 'staff', LogActivity::class])->prefix('ad
     Route::post('tickets/{ticket}/close', [TicketController::class, 'close'])->name('tickets.close');
 
     Route::get('chats', [ChatController::class, 'index'])->name('chats.index');
-    Route::get('chats/{chat}', [ChatController::class, 'show'])->name('chats.show');
+    Route::get('chats/{chat}', [ChatController::class, 'show'])->whereNumber('chat')->name('chats.show');
     Route::post('chats/{chat}/messages', [ChatController::class, 'reply'])->name('chats.reply');
     Route::post('chats/{chat}/close', [ChatController::class, 'close'])->name('chats.close');
 });
@@ -132,6 +134,10 @@ Route::middleware(['auth', 'verified', 'staff:admin', LogActivity::class])->pref
     Route::post('currencies/{currency}/main', [CurrencyController::class, 'main'])->name('currencies.main');
     Route::resource('currencies', CurrencyController::class)->only(['index', 'store', 'update', 'destroy']);
 
+    Route::get('chats/report', ChatReportController::class)->name('chats.report');
+    Route::get('ai-settings', [AiSettingController::class, 'edit'])->name('ai-settings.edit');
+    Route::put('ai-settings', [AiSettingController::class, 'update'])->name('ai-settings.update');
+    Route::post('ai-settings/test', [AiSettingController::class, 'test'])->middleware('throttle:10,1')->name('ai-settings.test');
     Route::get('automation', [AutomationSettingController::class, 'edit'])->name('automation.edit');
     Route::put('automation', [AutomationSettingController::class, 'update'])->name('automation.update');
     Route::get('emails', [EmailTemplateController::class, 'index'])->name('emails.index');

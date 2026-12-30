@@ -27,7 +27,11 @@ declare module '@inertiajs/core' {
             currency_choice: { current: string; all: string[] };
             /** Names of the ways to pay in the chosen currency. */
             payment_methods: string[];
-            live_chat: { online: boolean; socket: ChatSocket | null };
+            live_chat: {
+                online: boolean;
+                has_ai: boolean;
+                socket: ChatSocket | null;
+            };
             brand: Brand;
             auth: Auth;
             /** Null for who is logged in. */

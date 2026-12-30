@@ -54,12 +54,15 @@ class ChatController extends Controller
                 ->orderByRaw('case when status = ? then 0 else 1 end', [TicketStatus::Open->value])
                 ->latest('last_message_at')->limit(self::SHOWN)->get()
                 ->map(fn (Chat $row) => [
-                    ...$row->only(['id', 'name', 'status']),
+                    ...$row->only(['id', 'name', 'status', 'country']),
                     'last_message' => $row->lastMessage?->message,
                     'last_message_at' => $row->last_message_at?->toIso8601String(),
                 ]),
             'chat' => fn () => $chat === null ? null : [
-                ...$chat->only(['id', 'name', 'email', 'status', 'user_id']),
+                ...$chat->only(['id', 'name', 'email', 'status', 'user_id', 'ip', 'country', 'device', 'browser', 'platform', 'page', 'referrer']),
+                'started_at' => $chat->created_at?->toIso8601String(),
+                'same_ip' => $chat->ip === null ? 0 : Chat::query()->where('ip', $chat->ip)->whereKeyNot($chat->id)->count(),
+                'has_ai' => $this->desk->hasAi($chat),
                 'assignee' => $chat->assignee?->name,
                 'messages' => $chat->messages()->with('user')->oldest('id')->get()->map(fn (ChatMessage $message) => $message->present()),
             ],

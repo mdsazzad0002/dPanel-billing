@@ -1,5 +1,6 @@
 import {
     AtSign,
+    Bot,
     Building2,
     Coins,
     CreditCard,
@@ -7,6 +8,7 @@ import {
     LogIn,
     Workflow,
 } from '@lucide/vue';
+import { edit as ai } from '@/routes/admin/ai-settings';
 import { edit as automation } from '@/routes/admin/automation';
 import { edit as payments } from '@/routes/admin/billing';
 import { index as currencies } from '@/routes/admin/currencies';
@@ -53,6 +55,12 @@ export const settingPages: SettingPage[] = [
         hint: 'When hosting is due',
         href: automation(),
         icon: Workflow,
+    },
+    {
+        title: 'AI assistant',
+        hint: 'Answers in the live chat',
+        href: ai(),
+        icon: Bot,
     },
     {
         title: 'Emails',
